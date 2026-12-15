@@ -1835,7 +1835,7 @@ function StorefrontHome({
           <p className={muted + ' text-[10px] sm:text-xs mt-1'}>Ways to browse</p>
         </div>
         <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-4 sm:px-5' : 'rounded-2xl border border-[#E8DAD8] bg-white px-3 py-4 sm:px-5'}>
-          <p className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#7A263A]">£0</p>
+          <p className="text-[18px] sm:text-[21px] font-bold tracking-tight text-[#7A263A]">FREE</p>
           <p className={muted + ' text-[10px] sm:text-xs mt-1'}>To browse the shelf</p>
         </div>
       </div>
