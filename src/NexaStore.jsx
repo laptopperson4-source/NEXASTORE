@@ -1237,29 +1237,6 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
   );
 }
 
-function DownloadProgressBanner({ installState }) {
-  if (!installState || installState.progress >= 1) return null;
-  const pct = Math.round((installState.progress || 0) * 100);
-  const name = installState.appName || 'App';
-  return (
-    <div className="fixed top-0 inset-x-0 z-[280] pointer-events-none">
-      <div className="mx-auto max-w-lg pointer-events-auto m-2 rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
-        <div className="px-4 py-3 flex items-center gap-3">
-          <Loader2 size={18} className="animate-spin text-violet-600 flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-bold text-gray-900 truncate">Downloading {name}</p>
-            <p className="text-[11px] text-gray-500">Keep this tab open — works in the background until you close the browser</p>
-          </div>
-          <span className="text-[13px] font-extrabold text-violet-600 tabular-nums">{pct}%</span>
-        </div>
-        <div className="h-1.5 bg-gray-100">
-          <div className="h-full bg-gradient-to-r from-violet-500 to-emerald-500 transition-all duration-300" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ToastStack({ toasts, onDismiss }) {
   if (!toasts.length) return null;
   return (
@@ -1307,28 +1284,6 @@ function ToastStack({ toasts, onDismiss }) {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function ConfirmModal({ title, message, confirmLabel = 'Confirm', danger, onConfirm, onCancel, dark }) {
-  const bg = dark ? 'bg-[#12172f]' : 'bg-white';
-  const text = dark ? 'text-white' : 'text-gray-900';
-  const subtext = dark ? 'text-slate-400' : 'text-gray-500';
-  return (
-    <div className="fixed inset-0 bg-black/50 z-[150] flex items-center justify-center p-4" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <div className={`${bg} rounded-2xl p-5 w-full max-w-sm`}>
-        <p className={`font-bold text-[15px] ${text} mb-1.5`}>{title}</p>
-        <p className={`text-[13px] ${subtext} mb-5`}>{message}</p>
-        <div className="flex gap-2.5">
-          <button onClick={onCancel} className={`flex-1 py-2.5 rounded-xl font-semibold text-[13.5px] ${dark ? 'bg-white/10 text-white hover:bg-white/15' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'} transition-colors`}>
-            Cancel
-          </button>
-          <button onClick={onConfirm} className={`flex-1 py-2.5 rounded-xl font-semibold text-[13.5px] text-white transition-colors ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-violet-600 hover:bg-violet-700'}`}>
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -2731,7 +2686,7 @@ function NexaStore() {
             const user = await sbGetProfile(sess.access_token);
             if (user) {
               const profiles = await sbSelect('profiles', `id=eq.${user.id}`, sess.access_token).catch(() => []);
-              let prof = mergeDevProfile(profiles?.[0] || { id: user.id, email: user.email, is_owner: false });
+              let prof = mergeProfile(profiles?.[0] || { id: user.id, email: user.email, is_owner: false });
               if (!cancelled) {
                 setProfile(prof);
                 if (user?.id && !hasCompletedOnboarding(user.id)) {
@@ -2888,11 +2843,11 @@ function NexaStore() {
       if (user) {
         try {
           const profiles = await sbSelect('profiles', `id=eq.${user.id}`, token);
-          let prof = mergeDevProfile(profiles?.[0] || { id: user.id, email: user.email, is_owner: false });
+          let prof = mergeProfile(profiles?.[0] || { id: user.id, email: user.email, is_owner: false });
           setProfile(prof);
           showToast(`Signed in as ${prof.email || user.email}`, 'success');
         } catch (e) {
-          let prof = mergeDevProfile({ id: user.id, email: user.email, is_owner: false });
+          let prof = mergeProfile({ id: user.id, email: user.email, is_owner: false });
           setProfile(prof);
           showToast(`Signed in as ${user.email || 'user'}`, 'success');
           if (!hasCompletedOnboarding(user.id)) setShowOnboarding(true);
