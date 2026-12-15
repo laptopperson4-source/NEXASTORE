@@ -427,7 +427,7 @@ function resolveDownloadApps(allApps) {
           downloadedAt: h.downloadedAt,
           status: 'approved',
         };
-  });
+  }).filter((app) => !(Number(app.price) > 0));
 }
 
 /** Mobile-friendly download status via Notification API (best-effort). */
@@ -1733,7 +1733,7 @@ function DesktopApp({
         }
         const apps = [];
         for (const r of rows || []) {
-          if (r.apps && (r.apps.id || r.apps.name)) {
+          if (r.apps && (r.apps.id || r.apps.name) && !(Number(r.apps.price) > 0)) {
             apps.push(r.apps);
             continue;
           }
@@ -1744,7 +1744,7 @@ function DesktopApp({
           else {
             try {
               const one = await sbSelect('apps', `id=eq.${id}&select=*&limit=1`, session);
-              if (one?.[0]) apps.push(one[0]);
+              if (one?.[0] && !(Number(one[0].price) > 0)) apps.push(one[0]);
             } catch {}
           }
         }
