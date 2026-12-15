@@ -1702,6 +1702,245 @@ function StoreProfileDropdown({ view, setView, session, profile, onOpenAuth, onS
   );
 }
 
+
+function StorefrontHome({
+  filteredApps, categories, search, loading, onOpenApp, onInstall,
+  installState, isOwned, onBrowseApps, onBrowseGames, onSelectCategory, dark = false,
+}) {
+  const gameApps = filteredApps.filter((app) => /game/i.test(app.category || ''));
+  const featuredApp = filteredApps[0] || null;
+  const FeaturedIcon = categoryIconMap[featuredApp?.category] || Package;
+  const activeCategories = (categories || []).filter((category) => Number(category.count) > 0).slice(0, 6);
+  const muted = dark ? 'text-slate-300' : 'text-[#6D5960]';
+  const heading = dark ? 'text-white' : 'text-[#2B1720]';
+
+  if (search?.trim()) {
+    return (
+      <section className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="nexa-eyebrow">SEARCH THE SHELF</p>
+            <h1 className={dark ? 'text-2xl font-bold text-white' : 'text-2xl font-bold text-[#2B1720]'}>Results for “{search.trim()}”</h1>
+            <p className={muted + ' text-sm mt-1'}>{loading ? 'Looking through the catalogue…' : filteredApps.length + ' matching listings'}</p>
+          </div>
+          <button type="button" onClick={onBrowseApps} className="text-[#7A263A] text-sm font-semibold">Browse all apps <ChevronRight size={15} className="inline" /></button>
+        </div>
+        {loading ? (
+          <AppGridSkeleton dark={dark} count={6} />
+        ) : filteredApps.length ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 gap-y-5">
+            {filteredApps.map((app, index) => (
+              <AppCard key={app.id} app={app} index={index} onOpen={onOpenApp} onInstall={onInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
+            ))}
+          </div>
+        ) : (
+          <div className={dark ? 'rounded-3xl border border-white/10 bg-white/[0.04] p-8 md:p-12 text-center' : 'rounded-3xl border border-[#E8DAD8] bg-white p-8 md:p-12 text-center'}>
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-[#F4E9EB] text-[#7A263A] flex items-center justify-center mb-4"><Search size={24} /></div>
+            <h2 className={heading + ' text-xl font-bold'}>Nothing by that name. Yet.</h2>
+            <p className={muted + ' text-sm mt-2'}>Try a shorter search, or clear it and browse the whole shelf.</p>
+            <button type="button" onClick={onBrowseApps} className="mt-5 px-5 py-2.5 rounded-xl bg-[#7A263A] text-white text-sm font-semibold">Browse all apps</button>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <div className="nexa-discovery-home space-y-10 md:space-y-14">
+      <section className="grid overflow-hidden rounded-[28px] md:rounded-[32px] bg-[#2B1720] lg:grid-cols-[1.04fr_.96fr]">
+        <div className="relative z-10 flex flex-col justify-center px-6 py-9 sm:px-9 md:px-11 md:py-12">
+          <p className="text-[10px] font-extrabold tracking-[.2em] text-[#E7B9C2] mb-4">THE GOOD STUFF, ON ONE SHELF</p>
+          <h1 className="max-w-[600px] text-[34px] sm:text-[42px] lg:text-[48px] leading-[1.08] font-bold tracking-[-.055em] text-[#FFF8F5]">
+            Good apps should feel like a small win.
+          </h1>
+          <p className="max-w-[510px] mt-4 text-[14px] sm:text-[15px] leading-7 text-[#E4CDD1]">
+            Find tools that save you a few clicks, useful little utilities, and games that make a break worth taking.
+          </p>
+          <div className="flex flex-wrap gap-3 mt-7">
+            <button type="button" onClick={onBrowseApps} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F4E9EB] px-5 py-3 text-[13px] font-bold text-[#641D2F] hover:bg-white">
+              Browse all apps <ChevronRight size={16} />
+            </button>
+            <button type="button" onClick={onBrowseGames} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-[13px] font-semibold text-white hover:bg-white/10">
+              <Gamepad2 size={16} /> Find a game
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 mt-7 text-[11px] font-medium text-[#D8BAC1]">
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={13} /> Free to browse</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={13} /> Details before download</span>
+          </div>
+        </div>
+
+        <div className="relative min-h-[280px] sm:min-h-[320px] bg-[#F4E9EB] px-5 py-7 sm:px-8 sm:py-9 flex items-center justify-center overflow-hidden">
+          <div aria-hidden="true" className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#D6A6B1]" />
+          <div aria-hidden="true" className="absolute -left-12 -bottom-24 h-56 w-56 rounded-full bg-[#E9C7B5]" />
+          <div className="relative z-10 w-full max-w-[440px]">
+            <div className="flex items-center justify-between mb-3 px-1">
+              <span className="text-[10px] font-extrabold tracking-[.16em] text-[#7A263A]">FRESH OFF THE SHELF</span>
+              <span className="text-[11px] font-semibold text-[#8C626C]">NEXASTORE / 01</span>
+            </div>
+            {loading ? (
+              <div className="rounded-[24px] bg-white p-5 shadow-[0_18px_50px_rgba(43,23,32,.12)] space-y-4">
+                <SkeletonBlock className="w-16 h-16 rounded-2xl" />
+                <SkeletonBlock className="h-3 w-24" />
+                <SkeletonBlock className="h-6 w-3/4" />
+                <SkeletonBlock className="h-3 w-full" />
+              </div>
+            ) : featuredApp ? (
+              <button type="button" onClick={() => onOpenApp(featuredApp)} className="block w-full text-left rounded-[24px] bg-white p-5 sm:p-6 shadow-[0_18px_50px_rgba(43,23,32,.12)] hover:-translate-y-1 transition-transform">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="w-[68px] h-[68px] rounded-[20px] overflow-hidden bg-[#7A263A] flex items-center justify-center shadow-sm">
+                    {featuredApp.logo_url ? <img src={featuredApp.logo_url} alt="" className="w-full h-full object-cover" /> : <FeaturedIcon size={30} className="text-white" />}
+                  </div>
+                  <span className="rounded-full bg-[#F4E9EB] px-3 py-1.5 text-[9px] font-extrabold tracking-[.12em] text-[#7A263A]">RECENTLY LISTED</span>
+                </div>
+                <p className="mt-5 text-[10px] font-bold uppercase tracking-[.15em] text-[#9A7780]">{featuredApp.category || 'FROM THE CATALOGUE'}</p>
+                <h2 className="mt-1 text-[22px] sm:text-[25px] leading-tight font-bold tracking-[-.035em] text-[#2B1720] line-clamp-2">{featuredApp.name}</h2>
+                <p className="mt-2 text-[12px] leading-5 text-[#79666C] line-clamp-2">{featuredApp.tagline || 'Open the listing for details, screenshots and available downloads.'}</p>
+                <div className="mt-5 flex items-center justify-between border-t border-[#F0E8E6] pt-3 text-[11px] font-semibold text-[#7A263A]">
+                  <span>Take a closer look</span><ChevronRight size={16} />
+                </div>
+              </button>
+            ) : (
+              <div className="rounded-[24px] bg-white p-6 shadow-[0_18px_50px_rgba(43,23,32,.12)]">
+                <div className="w-16 h-16 rounded-2xl bg-[#F4E9EB] text-[#7A263A] flex items-center justify-center"><Package size={30} /></div>
+                <p className="mt-5 text-[10px] font-extrabold tracking-[.14em] text-[#9A7780]">THE SHELF IS OPEN</p>
+                <h2 className="mt-1 text-xl font-bold text-[#2B1720]">Room for the next good thing.</h2>
+                <p className="mt-2 text-sm leading-6 text-[#79666C]">New listings will show up here when they are published.</p>
+              </div>
+            )}
+            {filteredApps.length > 1 && !loading && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {filteredApps.slice(1, 3).map((app, index) => (
+                  <button key={app.id} type="button" onClick={() => onOpenApp(app)} className="flex min-w-0 items-center gap-2 rounded-2xl border border-[#E5CDD2] bg-white/85 p-2.5 text-left hover:bg-white">
+                    <SmallAppBadge app={app} size="w-9 h-9" themeClass={smallIconThemes[index % smallIconThemes.length]} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[11px] font-bold text-[#2B1720]">{app.name}</span>
+                      <span className="block truncate text-[10px] text-[#8C7278]">{app.category || 'App'}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-4 sm:px-5' : 'rounded-2xl border border-[#E8DAD8] bg-white px-3 py-4 sm:px-5'}>
+          <p className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#7A263A]">{loading ? '—' : filteredApps.length}</p>
+          <p className={muted + ' text-[10px] sm:text-xs mt-1'}>Listings to explore</p>
+        </div>
+        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-4 sm:px-5' : 'rounded-2xl border border-[#E8DAD8] bg-white px-3 py-4 sm:px-5'}>
+          <p className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#7A263A]">{loading ? '—' : activeCategories.length}</p>
+          <p className={muted + ' text-[10px] sm:text-xs mt-1'}>Ways to browse</p>
+        </div>
+        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-4 sm:px-5' : 'rounded-2xl border border-[#E8DAD8] bg-white px-3 py-4 sm:px-5'}>
+          <p className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#7A263A]">£0</p>
+          <p className={muted + ' text-[10px] sm:text-xs mt-1'}>To browse the shelf</p>
+        </div>
+      </div>
+
+      {activeCategories.length > 0 && (
+        <section>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+            <div>
+              <p className="nexa-eyebrow">PICK YOUR STARTING POINT</p>
+              <h2 className={heading + ' text-[22px] sm:text-[25px] font-bold tracking-tight'}>Browse by what you need.</h2>
+              <p className={muted + ' text-[13px] mt-1'}>Go straight to the kind of thing you came looking for.</p>
+            </div>
+            <button type="button" onClick={() => onSelectCategory(null)} className="text-[#7A263A] text-[12px] font-bold">All categories <ChevronRight size={14} className="inline" /></button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+            {activeCategories.map(({ name, icon: Icon, count, color }, index) => {
+              const surfaces = ['#F4E9EB', '#F6EBDD', '#E8EEF1', '#F4E3DE'];
+              return (
+                <button key={name} type="button" onClick={() => onSelectCategory(name)} style={{ backgroundColor: surfaces[index % surfaces.length] }} className="group min-h-[142px] rounded-[20px] border border-black/[0.035] p-4 text-left hover:-translate-y-1 hover:shadow-md transition-all">
+                  <div className="flex items-start justify-between">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/80"><Icon size={21} className={color} /></span>
+                    <ChevronRight size={16} className="text-[#8E6872] transition-transform group-hover:translate-x-1" />
+                  </div>
+                  <p className="mt-5 text-[13px] font-bold text-[#2B1720]">{name}</p>
+                  <p className="mt-0.5 text-[11px] text-[#806B70]">{count} {count === 1 ? 'listing' : 'listings'}</p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+          <div>
+            <p className="nexa-eyebrow">NEW AND NOTEWORTHY</p>
+            <h2 className={heading + ' text-[22px] sm:text-[25px] font-bold tracking-tight'}>Fresh from the shelf.</h2>
+            <p className={muted + ' text-[13px] mt-1'}>The latest listings, without making you dig for them.</p>
+          </div>
+          <button type="button" onClick={onBrowseApps} className="text-[#7A263A] text-[12px] font-bold">See the whole shelf <ChevronRight size={14} className="inline" /></button>
+        </div>
+        {loading ? (
+          <AppGridSkeleton dark={dark} count={6} />
+        ) : filteredApps.length ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-x-3 gap-y-5">
+            {filteredApps.slice(0, 6).map((app, index) => (
+              <AppCard key={app.id} app={app} index={index} onOpen={onOpenApp} onInstall={onInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
+            ))}
+          </div>
+        ) : (
+          <div className={dark ? 'rounded-3xl border border-white/10 bg-white/[0.04] p-7' : 'rounded-3xl border border-[#E8DAD8] bg-white p-7'}>
+            <h3 className={heading + ' text-lg font-bold'}>The shelf is waiting for its first listing.</h3>
+            <p className={muted + ' mt-2 text-sm'}>When an app is published, its details and available downloads will appear here.</p>
+          </div>
+        )}
+      </section>
+
+      {gameApps.length > 0 ? (
+        <section className="rounded-[26px] border border-[#D8E1E5] bg-[#EAF0F2] p-5 sm:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+            <div>
+              <p className="text-[10px] font-extrabold tracking-[.18em] text-[#536C79] mb-2">WHEN WORK CAN WAIT</p>
+              <h2 className="text-[22px] sm:text-[25px] font-bold tracking-tight text-[#233640]">Save a little room for play.</h2>
+              <p className="mt-1 text-[13px] text-[#647780]">Games have their own shelf, too.</p>
+            </div>
+            <button type="button" onClick={onBrowseGames} className="rounded-xl bg-[#314B58] px-4 py-2.5 text-[12px] font-bold text-white hover:bg-[#233640]">See all games <ChevronRight size={14} className="inline" /></button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-4">
+            {gameApps.slice(0, 3).map((app, index) => (
+              <AppCard key={app.id} app={app} index={index} onOpen={onOpenApp} onInstall={onInstall} installState={installState} owned={isOwned?.(app)} dark={false} />
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className={dark ? 'rounded-[26px] border border-white/10 bg-white/[0.04] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4' : 'rounded-[26px] border border-[#E8DAD8] bg-[#F4E9EB] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4'}>
+          <div className="max-w-xl">
+            <p className="text-[10px] font-extrabold tracking-[.18em] text-[#7A263A] mb-2">OFF THE CLOCK</p>
+            <h2 className={heading + ' text-xl sm:text-2xl font-bold tracking-tight'}>There is more to a screen than work.</h2>
+            <p className={muted + ' mt-2 text-sm leading-6'}>The Games shelf is ready for its next release. Take a look around.</p>
+          </div>
+          <button type="button" onClick={onBrowseGames} className="rounded-xl bg-[#7A263A] px-5 py-3 text-[13px] font-bold text-white">Visit Games <ChevronRight size={15} className="inline" /></button>
+        </section>
+      )}
+
+      <section className={dark ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-3'}>
+        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] p-5' : 'rounded-2xl border border-[#E8DAD8] bg-white p-5'}>
+          <Search size={19} className="text-[#7A263A]" />
+          <h3 className={heading + ' mt-3 text-[13px] font-bold'}>Know what you want?</h3>
+          <p className={muted + ' mt-1 text-[12px] leading-5'}>Search by app name, category or the job you need to get done.</p>
+        </div>
+        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] p-5' : 'rounded-2xl border border-[#E8DAD8] bg-white p-5'}>
+          <Eye size={19} className="text-[#7A263A]" />
+          <h3 className={heading + ' mt-3 text-[13px] font-bold'}>Take a proper look.</h3>
+          <p className={muted + ' mt-1 text-[12px] leading-5'}>Open a listing for its description, screenshots and release information.</p>
+        </div>
+        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] p-5' : 'rounded-2xl border border-[#E8DAD8] bg-white p-5'}>
+          <Download size={19} className="text-[#7A263A]" />
+          <h3 className={heading + ' mt-3 text-[13px] font-bold'}>Install when ready.</h3>
+          <p className={muted + ' mt-1 text-[12px] leading-5'}>Download an available release directly from its listing.</p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function DesktopApp({
   view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenApp, installState, isOwned, onProfileUpdated, dark = false, setTheme }) {
   const hx = dark ? 'text-slate-100' : 'text-gray-900';
@@ -1770,7 +2009,7 @@ function DesktopApp({
       <main className="flex-1 flex flex-col min-w-0">
         <header className={`nexa-store-header sticky top-0 z-20 border-b ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white border-gray-100"}`}>
           <div className="px-8 py-4 flex items-center gap-6">
-            <div className="flex items-center gap-2 shrink-0"><button type="button" onClick={() => setView('discover')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100" : "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white" : "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100"}>Games</button></div>
+            <div className="flex items-center gap-2 shrink-0"><button type="button" onClick={() => setView('home')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100" : "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white" : "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100"}>Games</button></div>
             <div className="flex-1 max-w-2xl">
               <div className="relative">
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search for apps, games, tools and more..."
@@ -1785,57 +2024,20 @@ function DesktopApp({
         <div className="flex-1 overflow-auto flex">
           <div className="nexa-store-content flex-1 px-8 py-6">
             {view === 'home' && (
-              <>
-                <section className="nexa-home-intro mb-10">
-                  <div className="nexa-home-intro-copy">
-                    <p className="nexa-eyebrow">NEXASTORE · FREE SOFTWARE</p>
-                    <h1>Discover and download free apps for everyday work and play.</h1>
-                    <p>Browse practical tools, useful utilities and games. Check each listing, then download available releases directly from NexaStore.</p>
-                    <button type="button" onClick={() => setView('discover')} className="nexa-primary-action">Explore available apps</button>
-                  </div>
-                </section>
-
-                <div className="mb-10">
-                  <div className="flex items-center justify-between mb-5">
-                    <h2 className={`text-[19px] font-extrabold ${hx}`}>Explore free apps</h2>
-                    <button onClick={() => setView('discover')} className="text-blue-600 font-semibold hover:text-blue-700 text-[13.5px]">View all</button>
-                  </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
-                    {filteredApps.slice(0, 5).map((app, i) => (
-                      <AppCard key={app.id} app={app} index={i} onOpen={onOpenApp} onInstall={handleInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mb-10">
-                  <div className="nexa-section-heading"><h2 className={`text-[19px] font-extrabold ${hx}`}>Browse by what you need</h2><p>Start with a category and narrow the catalogue to the kind of software you’re looking for.</p></div>
-                  <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
-                    {categories.map(({ name, icon: Icon, count, bg, color }) => (
-                      <button key={name} onClick={() => { setSelectedCategory(name); setView('categories'); }} className="flex flex-col items-center gap-2.5 py-4 rounded-2xl hover:bg-gray-50 transition-colors">
-                        <div className={`w-14 h-14 rounded-2xl ${bg} flex items-center justify-center`}>
-                          <Icon size={24} className={color} strokeWidth={2.1} />
-                        </div>
-                        <div className="text-center">
-                          <p className={`font-bold text-[13.5px] ${hx}`}>{name}</p>
-                          <p className="text-[11.5px] text-gray-400">{count} apps</p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <h2 className={`text-[19px] font-extrabold ${hx}`}>Recently added</h2>
-                    <button onClick={() => setView('updates')} className="text-blue-600 font-semibold hover:text-blue-700 text-[13.5px]">View all</button>
-                  </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
-                    {filteredApps.slice(5, 10).map((app, i) => (
-                      <AppCard key={app.id} app={app} index={i + 2} onOpen={onOpenApp} onInstall={handleInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
-                    ))}
-                  </div>
-                </div>
-              </>
+              <StorefrontHome
+                filteredApps={filteredApps}
+                categories={categories}
+                search={search}
+                loading={loading}
+                onOpenApp={onOpenApp}
+                onInstall={handleInstall}
+                installState={installState}
+                isOwned={isOwned}
+                onBrowseApps={() => setView('discover')}
+                onBrowseGames={() => setView('games')}
+                onSelectCategory={(name) => { setSelectedCategory(name); setView('categories'); }}
+                dark={dark}
+              />
             )}
 
             {(view === 'discover' || view === 'games' || view === 'charts') && (
@@ -1960,7 +2162,7 @@ function DesktopApp({
               </div>
             )}
 
-            {loading && view !== 'categories' && view !== 'profile' && <AppGridSkeleton dark={dark} count={12} />}
+            {loading && view !== 'categories' && view !== 'profile' && view !== 'home' && <AppGridSkeleton dark={dark} count={12} />}
             {!loading && filteredApps.length === 0 && !libraryViews.includes(view) && view !== 'profile' && <p className="text-center py-16 text-gray-400 text-sm">No apps found</p>}
           </div>
 
@@ -2098,79 +2300,26 @@ function MobileApp({
             <StoreProfileDropdown view={view} setView={setView} session={session} profile={profile} onOpenAuth={onOpenAuth} onSignOut={onSignOut} dark={dark} />
           </div>
         </div>
-        <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('discover')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200"}>Games</button></div>
+        <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('home')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200"}>Games</button></div>
       </>
 
 {view === 'home' && (
-        <>
-          <section className="nexa-home-intro nexa-home-intro-mobile mx-4 mb-8">
-            <p className="nexa-eyebrow">NEXASTORE · FREE SOFTWARE</p>
-            <h1>Discover and download free apps for everyday work and play.</h1>
-            <p>Browse tools, utilities and games. Open a listing to see what it does and download an available release.</p>
-            <button type="button" onClick={() => setView('discover')} className="nexa-primary-action">Explore available apps</button>
-          </section>
-
-          <div className="px-4 mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className={`text-[16px] font-extrabold ${hx}`}>Explore free apps</h2>
-              <button onClick={() => setView('charts')} className="text-[#7A263A] text-[12.5px] font-semibold">See all</button>
-            </div>
-            <div className="grid grid-cols-3 gap-x-3 gap-y-5">
-              {filteredApps.slice(0, 4).map((app, i) => (
-                <AppCard key={app.id} app={app} index={i} onOpen={onOpenApp} onInstall={handleInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
-              ))}
-            </div>
-          </div>
-
-          <div className="px-4 mb-7">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className={`text-[16px] font-extrabold ${hx}`}>Browse by what you need</h2>
-              <button onClick={() => setView('categories')} className="text-[#7A263A] text-[12.5px] font-semibold">See all</button>
-            </div>
-            <div className="grid grid-cols-3 gap-1">
-              {categories.map((cat) => (
-                <button key={cat.name} onClick={() => { setSelectedCategory(cat.name); setView('categories'); }}>
-                  <MobileCategoryChip {...cat} dark={dark} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-
-          <div className="px-4 mb-8">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className={`text-[16px] font-extrabold ${hx}`}>Apps in the catalogue</h2>
-              <button onClick={() => setView('charts')} className="text-[#7A263A] text-[12.5px] font-semibold">See all</button>
-            </div>
-            <div className={`rounded-full p-1 flex mb-4 w-fit ${chipx}`}>
-              {['Apps', 'Games', 'Tools'].map(tab => (
-                <button key={tab} onClick={() => setChartTab(tab)}
-                  className={`px-4 py-1.5 rounded-full text-[12.5px] font-semibold transition-colors ${chartTab === tab ? 'bg-[#7A263A] text-white' : sx}`}>
-                  {tab}
-                </button>
-              ))}
-            </div>
-            <div className="space-y-3">
-              {filteredApps.slice(0, 5).map((app, i) => {
-                return (
-                  <div key={app.id} onClick={() => onOpenApp(app)} className="w-full flex items-center gap-3 text-left cursor-pointer">
-                    <span className={`text-[13px] font-bold ${sx} w-4`}>{i + 1}</span>
-                    <SmallAppBadge app={app} size="w-10 h-10" themeClass={smallIconThemes[i % smallIconThemes.length]} />
-                    <div className="flex-1 min-w-0">
-                      <p className={`font-bold text-[13.5px] ${hx} truncate leading-tight`}>{app.name}</p>
-                      <p className={`text-[11.5px] ${sx} truncate`}>{app.category}</p>
-                    </div>
-                    {app.rating ? (
-                      <span className="text-yellow-400 text-[12.5px] font-semibold flex items-center gap-1">
-                        <Star size={12} className="fill-yellow-400" /> {app.rating}
-                      </span>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </>
+        <div className="px-4 pt-3">
+          <StorefrontHome
+            filteredApps={filteredApps}
+            categories={categories}
+            search={search}
+            loading={loading}
+            onOpenApp={onOpenApp}
+            onInstall={handleInstall}
+            installState={installState}
+            isOwned={isOwned}
+            onBrowseApps={() => setView('discover')}
+            onBrowseGames={() => setView('games')}
+            onSelectCategory={(name) => { setSelectedCategory(name); setView('categories'); }}
+            dark={dark}
+          />
+        </div>
       )}
 
       {view === 'categories' && (
@@ -2360,7 +2509,7 @@ function MobileApp({
         </div>
       )}
 
-      {loading && view === 'home' && <AppGridSkeleton dark={dark} count={6} mobile />}
+      
       {!loading && filteredApps.length === 0 && !libraryDetailViews.includes(view) && view !== 'library' && view !== 'profile' && <p className="text-center py-10 text-gray-500 text-sm">No apps found</p>}
 
       <div className="h-8" />
@@ -2375,7 +2524,7 @@ function MobileApp({
    ============================================ */
 
 function NexaStore() {
-  const [view, setView] = useState('discover');
+  const [view, setView] = useState('home');
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [allApps, setAllApps] = useState([]);
