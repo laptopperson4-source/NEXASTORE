@@ -6170,6 +6170,7 @@ function DesktopRightSidebar({ topApps, latestApps, onOpenApp, onOpenConsole }) 
 }
 
 function DesktopApp({
+  view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenDeveloper, onOpenApp, onOpenAdmin, installState, isOwned, wallet, onConnectWallet, onDisconnectWallet, onOpenTutorials, onOpenTutorial, onProfileUpdated, dark = false, setTheme }) {
   const hx = dark ? 'text-slate-100' : 'text-gray-900';
   const sx = dark ? 'text-slate-400' : 'text-gray-500';
   const pageBg = dark
@@ -6177,7 +6178,6 @@ function DesktopApp({
     : { background: '#f8f9fa' };
   const shell = dark ? 'bg-[#0e1526]/95 border-white/10' : 'bg-white border-gray-200';
   const cardx = dark ? 'bg-white/[0.06] border border-white/10' : 'bg-white border border-gray-100';
- view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenDeveloper, onOpenApp, onOpenAdmin, installState, isOwned, wallet, onConnectWallet, onDisconnectWallet, onOpenTutorials, onOpenTutorial, onProfileUpdated, dark = false, setTheme }) {
   const [downloadApps, setDownloadApps] = useState(() => resolveDownloadApps(filteredApps));
   useEffect(() => {
     setDownloadApps(resolveDownloadApps(filteredApps));
