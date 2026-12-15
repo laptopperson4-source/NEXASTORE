@@ -6685,7 +6685,7 @@ function MobileApp({
             {categories.map((cat) => (
               <button key={cat.name} onClick={() => setSelectedCategory(selectedCategory === cat.name ? null : cat.name)}
                 className={`rounded-2xl ${selectedCategory === cat.name ? 'bg-gray-100 ring-1 ring-violet-400' : ''}`}>
-                <MobileCategoryChip {...cat} />
+                <MobileCategoryChip {...cat} dark={dark} />
               </button>
             ))}
           </div>
