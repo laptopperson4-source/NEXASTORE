@@ -7185,8 +7185,8 @@ function NexaStore() {
         }
       } catch {}
       try {
-        const apps = await sbSelect('apps', 'status=eq.approved&select=*&order=created_at.desc&limit=50');
-        if (!cancelled) setAllApps(await enrichAppsWithDevelopers(apps || []));
+        const apps = await sbSelect('apps', 'status=eq.approved&or=(price.is.null,price.lte.0)&select=*&order=created_at.desc&limit=50');
+        if (!cancelled) setAllApps(await enrichAppsWithDevelopers((apps || []).filter(app => !(Number(app.price) > 0))));
       } catch (e) {
         console.error('Failed to load apps', e);
       } finally {
@@ -7244,11 +7244,8 @@ function NexaStore() {
 
   
 
-  const isOwned = (app) => {
-    const price = parseFloat(app?.price) || 0;
-    if (price <= 0) return true;
-    return hasPurchased(app.id, profile?.id);
-  };
+  // NexaStore is temporarily free-only. Paid catalogue entries are excluded at load time.
+  const isOwned = () => true;
 
   const doDownload = async (app) => {
     setInstallState({ appId: app.id, appName: app.name, progress: 0, status: 'starting' });
@@ -7329,17 +7326,6 @@ function NexaStore() {
   };
 
   const handleInstall = async (app) => {
-    const price = parseFloat(app.price) || 0;
-    if (price > 0 && !isOwned(app)) {
-      if (!session) {
-        setShowAuthModal(true);
-        showToast('Sign in to purchase apps.', 'info');
-        return;
-      }
-      // Open NexaPay checkout (USDT on Polygon). Wallet setup is optional and available in Profile.
-      setPayApp(app);
-      return;
-    }
     await doDownload(app);
   };
 
@@ -7400,8 +7386,8 @@ function NexaStore() {
 
   const refreshApps = async () => {
     try {
-      const apps = await sbSelect('apps', 'status=eq.approved&select=*&order=created_at.desc&limit=50');
-      setAllApps(await enrichAppsWithDevelopers(apps || []));
+      const apps = await sbSelect('apps', 'status=eq.approved&or=(price.is.null,price.lte.0)&select=*&order=created_at.desc&limit=50');
+      setAllApps(await enrichAppsWithDevelopers((apps || []).filter(app => !(Number(app.price) > 0))));
     } catch (e) {
       console.error('Failed to refresh apps:', e);
     }
