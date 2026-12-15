@@ -6,8 +6,8 @@
   --nexa-accent: #7A263A;
   --nexa-accent-strong: #641D2F;
   --nexa-accent-soft: rgba(109, 74, 255, .10);
-  font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  letter-spacing: -0.012em;
+  font-family: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.005em;
 }
 .nexa-storefront button,
 .nexa-storefront a,
@@ -75,7 +75,17 @@
 .nexa-app-detail-content > div:first-child > div:first-child {
   width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 28px rgba(35,26,83,.12);
 }
-.nexa-app-detail-content h1 { letter-spacing: -.035em; }
+.nexa-app-detail-content h1 { letter-spacing: -.018em; }
+
+.nexa-discovery-home h1,
+.nexa-discovery-home h2,
+.nexa-discovery-home h3 {
+  letter-spacing: -.018em;
+}
+.nexa-discovery-home .nexa-home-hero-title {
+  line-height: 1.14;
+  letter-spacing: -.02em;
+}
 :root[data-theme="dark"] .nexa-app-detail { background-color: #0c1222; }
 :root[data-theme="dark"] .nexa-app-detail-content > div:first-child > div:first-child { box-shadow: 0 12px 28px rgba(0,0,0,.28); }
 @media (max-width: 767px) {
