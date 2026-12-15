@@ -6871,7 +6871,7 @@ function MobileApp({
                 <EmptyLibraryState view="downloads" session={session} onOpenAuth={onOpenAuth} onOpenDeveloper={onOpenDeveloper} dark={dark} />
               ) : (
                 (downloadApps || []).map((app, i) => (
-                  <div key={app.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${dark ? "bg-white/[0.06] border-white/10" : "bg-white border-gray-100"}`}
+                  <div key={app.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${dark ? "bg-white/[0.06] border-white/10" : "bg-white border-gray-100"}`}>
                     <button type="button" className="flex items-center gap-3 flex-1 min-w-0 text-left" onClick={() => onOpenApp(app)}>
                       {app.logo_url ? (
                         <img src={app.logo_url} alt="" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
