@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Loader2, Lock, Pencil, MessageCircle, MoreVertical, Settings } from 'lucide-react';
+import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Loader2, Lock, Pencil, MessageCircle, Settings } from 'lucide-react';
 
 const SUPABASE_URL = "https://mapswtriwoxlscjdakpk.supabase.co";
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -1976,7 +1976,6 @@ function MobileApp({
   const cardx = dark ? 'bg-white/[0.07] border border-white/10' : 'bg-white';
   const chipx = dark ? 'bg-white/10 text-slate-200' : 'bg-white';
   const [chartTab, setChartTab] = useState('Apps');
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [wishlistApps, setWishlistApps] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
@@ -2054,7 +2053,7 @@ function MobileApp({
           </div>
         </div>
         <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('discover')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200"}>Games</button></div>
-      )}
+      </>
 
 {view === 'home' && (
         <>
