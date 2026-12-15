@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Loader2, Lock, Pencil, MessageCircle, MoreVertical } from 'lucide-react';
+import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Loader2, Lock, Pencil, MessageCircle, MoreVertical, Settings } from 'lucide-react';
 
 const SUPABASE_URL = "https://mapswtriwoxlscjdakpk.supabase.co";
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -1608,6 +1608,52 @@ function DesktopRightSidebar({ topApps, latestApps, onOpenApp, }) {
   );
 }
 
+
+function StoreProfileDropdown({ view, setView, session, profile, onOpenAuth, onSignOut, dark = false }) {
+  const [open, setOpen] = useState(false);
+  const avatar = profile?.avatar_url || (profile?.id ? getLocalAvatar(profile.id) : null);
+  const options = [
+    { id: 'wishlist', label: 'Wishlist', icon: Heart },
+    { id: 'updates', label: 'Updates', icon: Bell },
+    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'installed', label: 'Installed', icon: CheckSquare },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
+  return (
+    <div className="relative shrink-0">
+      <button type="button" onClick={() => setOpen(v => !v)} aria-label="Open profile menu" aria-expanded={open}
+        className={dark ? "w-10 h-10 rounded-full overflow-hidden border-2 flex items-center justify-center border-white/15 bg-white/10 text-white" : "w-10 h-10 rounded-full overflow-hidden border-2 flex items-center justify-center border-[#E5CDD2] bg-[#F4E9EB] text-[#7A263A]"}>
+        {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : <User size={19} />}
+      </button>
+      {open && (
+        <div className={dark ? "absolute right-0 top-full mt-2 w-56 rounded-2xl border shadow-xl p-2 z-[90] bg-[#151d33] border-white/10" : "absolute right-0 top-full mt-2 w-56 rounded-2xl border shadow-xl p-2 z-[90] bg-white border-gray-100"}>
+          <div className="px-3 py-2 border-b border-gray-100 mb-1">
+            <p className="text-[13px] font-bold truncate text-gray-900">{profile?.display_name || profile?.email?.split('@')[0] || 'Guest'}</p>
+            <p className="text-[11px] text-gray-500 truncate">{profile?.email || 'Not signed in'}</p>
+          </div>
+          {options.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" onClick={() => { setView(id); setOpen(false); }}
+              className={view === id ? "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[13px] font-medium bg-[#F4E9EB] text-[#7A263A]" : "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[13px] font-medium text-gray-700 hover:bg-gray-50"}>
+              <Icon size={16} /> {label}
+            </button>
+          ))}
+          <div className="border-t border-gray-100 mt-1 pt-1">
+            {session && profile ? (
+              <button type="button" onClick={() => { setOpen(false); onSignOut(); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-red-600 hover:bg-red-50">
+                <LogOut size={16} /> Sign out
+              </button>
+            ) : (
+              <button type="button" onClick={() => { setOpen(false); onOpenAuth(); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[13px] font-semibold text-[#7A263A] hover:bg-[#F4E9EB]">
+                <User size={16} /> Sign in
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DesktopApp({
   view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenApp, installState, isOwned, onProfileUpdated, dark = false, setTheme }) {
   const hx = dark ? 'text-slate-100' : 'text-gray-900';
@@ -1623,7 +1669,6 @@ function DesktopApp({
   }, [filteredApps, view, installState?.status]);
 
   /* theme from props */ ;
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [wishlistApps, setWishlistApps] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
@@ -1685,36 +1730,7 @@ function DesktopApp({
                 <Search size={18} strokeWidth={2.3} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" />
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-                <Download size={20} strokeWidth={2.1} />
-              </button>
-              <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-                <Bell size={20} strokeWidth={2.1} />
-              </button>
-              {session && profile ? (
-                <div className="relative">
-                  <button onClick={() => setShowProfileMenu(v => !v)} className="rounded-full focus:outline-none">
-                    <UserAvatar profile={profile} size={36} />
-                  </button>
-                  {showProfileMenu && (
-                    <div className={`absolute right-0 mt-2 w-56 rounded-2xl shadow-lg p-3 z-30 border ${dark ? "bg-[#151d33] border-white/10" : "bg-white border-gray-100"}`}>
-                      <p className="text-[13px] text-gray-500 px-2 pb-2 truncate">{profile.email}</p>
-                      <button onClick={() => { setView('profile'); setShowProfileMenu(false); }} className="w-full text-left px-2 py-2 rounded-lg hover:bg-gray-50 text-[13.5px] font-semibold text-gray-800 flex items-center gap-2">
-                        <User size={15} /> Profile
-                      </button>
-                      <button onClick={() => { onSignOut(); setShowProfileMenu(false); }} className="w-full text-left px-2 py-2 rounded-lg hover:bg-gray-50 text-[13.5px] font-semibold text-red-600 flex items-center gap-2">
-                        <LogOut size={15} /> Sign out
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <button onClick={onOpenAuth} className="nexa-primary-action nexa-signin-action">
-                  Sign in
-                </button>
-              )}
-            </div>
+            <StoreProfileDropdown view={view} setView={setView} session={session} profile={profile} onOpenAuth={onOpenAuth} onSignOut={onSignOut} dark={dark} />
           </div>
         </header>
 
@@ -1830,7 +1846,19 @@ function DesktopApp({
               </div>
             )}
 
-            {view === 'profile' && (
+      
+      {view === 'settings' && (
+        <div className="max-w-2xl mx-auto w-full px-4 md:px-0 py-6">
+          <h1 className="text-2xl font-bold mb-2">Settings</h1>
+          <p className="text-sm text-gray-500 mb-6">Manage your NexaStore display preferences.</p>
+          <div className="rounded-2xl border p-4 flex items-center justify-between bg-white border-gray-100">
+            <div><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose light or dark mode.</p></div>
+            <button type="button" onClick={() => setTheme?.(dark ? 'light' : 'dark')} className="px-4 py-2 rounded-xl bg-[#F4E9EB] text-[#7A263A] text-sm font-semibold">{dark ? 'Dark mode' : 'Light mode'}</button>
+          </div>
+        </div>
+      )}
+
+      {view === 'profile' && (
               <div>
                 <h2 className={`text-[19px] font-extrabold ${hx} mb-5`}>Profile</h2>
                 <ProfileView
@@ -2011,8 +2039,7 @@ function MobileApp({
 
   return (
     <div className={`nexa-storefront nexastore-mobile md:hidden min-h-screen w-full pb-24 ${dark ? "text-slate-100" : "text-gray-900"}`} style={dark ? { background: '#0c1222' } : { background: '#f6f5f2' }}>
-      {view !== 'profile' && (
-        <>
+      <>
         <div className={`nexa-mobile-header sticky top-0 z-20 px-3 pt-3 pb-2 backdrop-blur-md ${dark ? "bg-[#0c1222]/90" : "bg-[#f8f9fa]/95"}`}>
           <div className={`flex items-center gap-2 rounded-full shadow-sm border px-3 py-2 ${dark ? "bg-white/5 border-white/10" : "bg-white border-gray-200"}`}>
             <NexaLogo size={26} />
@@ -2023,22 +2050,10 @@ function MobileApp({
               placeholder="Search apps"
               className="flex-1 min-w-0 bg-transparent text-[14px] text-gray-800 placeholder:text-gray-400 outline-none"
             />
-            <button type="button" onClick={() => setView('updates')} className={`p-1 shrink-0 ${sx}`} aria-label="Updates">
-              <Bell size={20} />
-            </button>
-            {session && profile ? (
-              <button type="button" onClick={() => setView('profile')} className="rounded-full shrink-0 focus:outline-none">
-                <UserAvatar profile={profile} size={32} className="bg-[#7A263A]" />
-              </button>
-            ) : (
-              <button type="button" onClick={onOpenAuth} className="text-[12px] font-bold text-[#7A263A] px-2.5 py-1 rounded-full bg-[#F4E9EB] shrink-0">
-                Sign in
-              </button>
-            )}
+            <StoreProfileDropdown view={view} setView={setView} session={session} profile={profile} onOpenAuth={onOpenAuth} onSignOut={onSignOut} dark={dark} />
           </div>
         </div>
         <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('discover')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200"}>Games</button></div>
-        </>
       )}
 
 {view === 'home' && (
@@ -2185,37 +2200,7 @@ function MobileApp({
       {view === 'profile' && (
         <div className="mb-8">
           <div className={`relative px-4 pt-3 pb-6 border-b ${dark ? "bg-white/[0.04] border-white/10" : "bg-white border-gray-100"}`}>
-            <div className="flex items-center justify-between h-10">
-              <span className={`text-[15px] font-bold ${hx}`}>Profile</span>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowProfileMenu((v) => !v)}
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100"
-                  aria-label="Profile menu"
-                >
-                  <MoreVertical size={22} />
-                </button>
-                {showProfileMenu && (
-                  <div className={`absolute right-0 mt-1 w-56 rounded-2xl shadow-xl p-2 border z-40 ${dark ? "bg-[#151d33] border-white/10" : "bg-white border-gray-100"}`}>
-                    {session && profile ? (
-                      <>
-                        <p className="text-[11px] text-gray-500 px-2 py-1.5 truncate">{profile.email}</p>
-                        <button type="button" onClick={() => { onSignOut(); setShowProfileMenu(false); }}
-                          className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-red-50 text-[13px] font-semibold text-red-600 flex items-center gap-2">
-                          <LogOut size={15} /> Sign out
-                        </button>
-                      </>
-                    ) : (
-                      <button type="button" onClick={() => { onOpenAuth(); setShowProfileMenu(false); }}
-                        className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-gray-50 text-[13px] font-semibold text-[#7A263A]">
-                        Sign in
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
+            <div className="flex items-center h-10"><span className="text-[15px] font-bold">Profile</span></div>
             <div className="flex flex-col items-center mt-2">
               {session && profile ? (
                 <div className="shadow-lg ring-4 ring-white rounded-full">
