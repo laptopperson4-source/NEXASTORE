@@ -6,7 +6,7 @@
   --nexa-accent: #6d4aff;
   --nexa-accent-strong: #5935dc;
   --nexa-accent-soft: rgba(109, 74, 255, .10);
-  font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: -0.012em;
 }
 .nexa-storefront button,
@@ -106,7 +106,7 @@
   max-width: 680px;
   margin: 0;
   color: #211747;
-  font-family: "Space Grotesk", "DM Sans", sans-serif;
+  font-family: "Poppins", sans-serif;
   font-size: clamp(30px, 3.2vw, 46px);
   font-weight: 700;
   line-height: 1.08;
@@ -142,7 +142,7 @@
   line-height: 1.5;
 }
 .nexa-storefront h1, .nexa-storefront h2, .nexa-storefront h3 {
-  font-family: "Space Grotesk", "DM Sans", sans-serif;
+  font-family: "Poppins", sans-serif;
 }
 .nexa-storefront .nexa-primary-action:focus-visible { outline: 3px solid rgba(109,74,255,.28); outline-offset: 3px; }
 .nexastore-desktop { background-color: #f6f5f2; }
