@@ -601,191 +601,6 @@ async function enrichAppsWithDevelopers(apps) {
  * Organic store banners + optional sponsored slides (image + link).
  * Third-party networks can later plug in via type: 'adsense' once you have a publisher id.
  */
-const ADSENSE_CLIENT = 'ca-pub-5401026147718678';
-/** Optional: after you create a Display ad unit in AdSense, paste the slot id here (digits only). */
-const ADSENSE_SLOT = '7922429417';
-
-function WindmillAdSense({ active, rounded }) {
-  const insRef = useRef(null);
-  const pushed = useRef(false);
-  useEffect(() => {
-    if (!active || pushed.current) return;
-    // Wait a tick so the ins is in the DOM and visible
-    const t = setTimeout(() => {
-      try {
-        if (!insRef.current) return;
-        // Avoid double-fill
-        if (insRef.current.getAttribute('data-adsbygoogle-status')) {
-          pushed.current = true;
-          return;
-        }
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-        pushed.current = true;
-      } catch (e) {
-        console.warn('[AdSense]', e?.message || e);
-      }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [active]);
-
-  return (
-    <div
-      className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 transition-opacity duration-700 ${active ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'}`}
-      aria-hidden={!active}
-    >
-      <div className="absolute top-3 left-3 z-[2]">
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/55 text-white border border-white/20">
-          Ad
-        </span>
-      </div>
-      <div className="w-full h-full flex items-center justify-center px-2 py-6">
-        <ins
-          ref={insRef}
-          className="adsbygoogle"
-          style={{ display: 'block', width: '100%', minHeight: 90, maxHeight: '100%' }}
-          data-ad-client={ADSENSE_CLIENT}
-          data-ad-slot={ADSENSE_SLOT}
-          data-ad-format="auto"
-          data-full-width-responsive="true"
-        />
-      </div>
-    </div>
-  );
-}
-
-const HERO_SLIDES = [
-  {
-    id: 'discover',
-    type: 'organic',
-    src: '/banner-discover.png',
-    alt: 'Discover apps on NexaStore',
-  },
-  {
-    id: 'developer',
-    type: 'organic',
-    src: '/banner-developer.png',
-    alt: 'Publish on NexaStore',
-  },
-  // AdSense — ONLY in the windmill. Create a Display unit in AdSense and set ADSENSE_SLOT if you have one.
-  {
-    id: 'adsense-windmill',
-    type: 'adsense',
-    alt: 'Advertisement',
-    label: 'Ad',
-  },
-  {
-    id: 'gaming',
-    type: 'organic',
-    src: '/banner-gaming.png',
-    alt: 'Games on NexaStore',
-  },
-  {
-  },
-];
-
-// Legacy alias if anything still references BANNERS
-const BANNERS = HERO_SLIDES.map((s) => s.src);
-
-function BannerCarousel({ rounded = 'rounded-[28px]', maxHeight = '360px', dotBottom = 'bottom-5' }) {
-  const slides = HERO_SLIDES;
-  const [idx, setIdx] = useState(0);
-  useEffect(() => {
-    if (slides.length < 2) return undefined;
-    const t = setInterval(() => setIdx((p) => (p + 1) % slides.length), 6000);
-    return () => clearInterval(t);
-  }, [slides.length]);
-
-  const go = (href) => {
-    if (!href) return;
-    if (href.startsWith('http')) {
-      window.open(href, '_blank', 'noopener,noreferrer');
-    } else {
-      window.location.href = href;
-    }
-  };
-
-  return (
-    <div
-      className={`w-full ${rounded} overflow-hidden relative bg-slate-900`}
-      style={{ aspectRatio: '1774/887', maxHeight }}
-      role="region"
-      aria-label="NexaStore banners"
-    >
-      {slides.map((slide, i) => {
-        const active = i === idx;
-        if (slide.type === 'adsense') {
-          return <WindmillAdSense key={slide.id || i} active={active} rounded={rounded} />;
-        }
-        const isAd = slide.type === 'ad' || slide.type === 'sponsored';
-        const body = (
-          <>
-            <img
-              src={slide.src}
-              alt={slide.alt || (isAd ? 'Sponsored' : 'NexaStore banner')}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${active ? 'opacity-100' : 'opacity-0'}`}
-              draggable={false}
-            />
-            {isAd && active && (
-              <div className="absolute top-3 left-3 z-[2] flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/55 text-white backdrop-blur-sm border border-white/20">
-                  {slide.label || 'Ad'}
-                </span>
-                {slide.advertiser && (
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-black/40 text-white/90 backdrop-blur-sm">
-                    {slide.advertiser}
-                  </span>
-                )}
-              </div>
-            )}
-          </>
-        );
-        if (isAd && slide.href) {
-          return (
-            <button
-              key={slide.id || i}
-              type="button"
-              onClick={() => active && go(slide.href)}
-              className={`absolute inset-0 w-full h-full text-left ${active ? 'z-[1] cursor-pointer' : 'z-0 pointer-events-none'}`}
-              aria-hidden={!active}
-              aria-label={slide.alt || 'Sponsored banner'}
-            >
-              {body}
-            </button>
-          );
-        }
-        return (
-          <div
-            key={slide.id || i}
-            className={`absolute inset-0 ${active ? 'z-[1]' : 'z-0 pointer-events-none'}`}
-            aria-hidden={!active}
-          >
-            {body}
-          </div>
-        );
-      })}
-      <div className={`absolute ${dotBottom} left-1/2 -translate-x-1/2 flex gap-1.5 z-[3]`}>
-        {slides.map((slide, i) => (
-          <button
-            key={slide.id || i}
-            type="button"
-            onClick={() => setIdx(i)}
-            aria-label={`Banner ${i + 1}${slide.type === 'ad' ? ' (sponsored)' : ''}`}
-            className={`h-1.5 rounded-full transition-all ${i === idx ? 'bg-white w-6' : 'bg-white/45 w-1.5'}`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ============================================
-   LOGO-DERIVED GRADIENT — ported and validated from a Python prototype.
-   Reads a logo image's real colors, picks out a genuine cool+hot pair if
-   both are present, or generates a well-matched partner color (via a
-   color-theory lookup, not a blind hue rotation) when the logo is a single
-   color family. Falls back to null (caller uses the preset palette) for
-   grayscale/monochrome logos or on any load/CORS failure.
-   ============================================ */
 const _logoGradientCache = new Map();
 
 function _rgbToHsl(r, g, b) {
@@ -1006,7 +821,7 @@ function AuthModal({ onClose, onAuth, dark = false }) {
   return (
     <div
       className="fixed inset-0 bg-black/60 z-[250] flex items-end sm:items-center justify-center p-0 sm:p-4"
-      style={{ fontFamily: "'Inter', sans-serif" }}
+      style={{ fontFamily: "'DM Sans', sans-serif" }}
       onClick={onClose}
     >
       <div
@@ -2158,7 +1973,7 @@ function DesktopApp({
                   )}
                 </div>
               ) : (
-                <button onClick={onOpenAuth} className="bg-gradient-to-r from-blue-600 to-violet-600 text-white px-5 py-2.5 rounded-xl font-semibold hover:opacity-90 transition-opacity text-[13.5px]">
+                <button onClick={onOpenAuth} className="nexa-primary-action nexa-signin-action">
                   Sign in
                 </button>
               )}
@@ -2170,13 +1985,23 @@ function DesktopApp({
           <div className="nexa-store-content flex-1 px-8 py-6">
             {view === 'home' && (
               <>
-                <div className="mb-9">
-                  <BannerCarousel />
-                </div>
+                <section className="nexa-home-intro mb-10">
+                  <div className="nexa-home-intro-copy">
+                    <p className="nexa-eyebrow">NEXASTORE · FREE SOFTWARE</p>
+                    <h1>Discover and download free apps for everyday work and play.</h1>
+                    <p>Browse practical tools, useful utilities and games. Check each listing, then download available releases directly from NexaStore.</p>
+                    <button type="button" onClick={() => setView('discover')} className="nexa-primary-action">Explore available apps</button>
+                  </div>
+                  <div className="nexa-home-intro-index" aria-label="Browse software categories">
+                    <span>01 <b>Tools</b></span>
+                    <span>02 <b>Productivity</b></span>
+                    <span>03 <b>Games</b></span>
+                  </div>
+                </section>
 
                 <div className="mb-10">
                   <div className="flex items-center justify-between mb-5">
-                    <h2 className={`text-[19px] font-extrabold ${hx}`}>Recommended for You</h2>
+                    <h2 className={`text-[19px] font-extrabold ${hx}`}>Explore free apps</h2>
                     <button onClick={() => setView('discover')} className="text-blue-600 font-semibold hover:text-blue-700 text-[13.5px]">View all</button>
                   </div>
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
@@ -2187,7 +2012,7 @@ function DesktopApp({
                 </div>
 
                 <div className="mb-10">
-                  <h2 className={`text-[19px] font-extrabold ${hx} mb-5`}>Top Categories</h2>
+                  <div className="nexa-section-heading"><h2 className={`text-[19px] font-extrabold ${hx}`}>Browse by what you need</h2><p>Start with a category and narrow the catalogue to the kind of software you’re looking for.</p></div>
                   <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
                     {categories.map(({ name, icon: Icon, count, bg, color }) => (
                       <button key={name} onClick={() => { setSelectedCategory(name); setView('categories'); }} className="flex flex-col items-center gap-2.5 py-4 rounded-2xl hover:bg-gray-50 transition-colors">
@@ -2205,7 +2030,7 @@ function DesktopApp({
 
                 <div>
                   <div className="flex items-center justify-between mb-5">
-                    <h2 className={`text-[19px] font-extrabold ${hx}`}>New &amp; Updated</h2>
+                    <h2 className={`text-[19px] font-extrabold ${hx}`}>Recently added</h2>
                     <button onClick={() => setView('updates')} className="text-blue-600 font-semibold hover:text-blue-700 text-[13.5px]">View all</button>
                   </div>
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
@@ -2453,7 +2278,7 @@ function MobileApp({
   }, [view, session, profile?.id, filteredApps]);
 
   return (
-    <div className={`nexa-storefront nexastore-mobile md:hidden min-h-screen w-full pb-24 ${dark ? "text-slate-100" : "text-gray-900"}`} style={dark ? { backgroundImage: "radial-gradient(ellipse 90% 40% at 50% -10%, rgba(99,102,241,0.14), transparent 50%), linear-gradient(180deg, #0c1222 0%, #101828 40%, #0a101c 100%)" } : { background: "#f8f9fa" }}>
+    <div className={`nexa-storefront nexastore-mobile md:hidden min-h-screen w-full pb-24 ${dark ? "text-slate-100" : "text-gray-900"}`} style={dark ? { background: '#0c1222' } : { background: '#f6f5f2' }}>
       {view !== 'profile' && (
         <div className={`nexa-mobile-header sticky top-0 z-20 px-3 pt-3 pb-2 backdrop-blur-md ${dark ? "bg-[#0c1222]/90" : "bg-[#f8f9fa]/95"}`}>
           <div className={`flex items-center gap-2 rounded-full shadow-sm border px-3 py-2 ${dark ? "bg-white/5 border-white/10" : "bg-white border-gray-200"}`}>
@@ -2483,13 +2308,16 @@ function MobileApp({
 
 {view === 'home' && (
         <>
-          <div className="px-4 mb-7">
-            <BannerCarousel rounded="rounded-2xl" maxHeight="220px" dotBottom="bottom-3" />
-          </div>
+          <section className="nexa-home-intro nexa-home-intro-mobile mx-4 mb-8">
+            <p className="nexa-eyebrow">NEXASTORE · FREE SOFTWARE</p>
+            <h1>Discover and download free apps for everyday work and play.</h1>
+            <p>Browse tools, utilities and games. Open a listing to see what it does and download an available release.</p>
+            <button type="button" onClick={() => setView('discover')} className="nexa-primary-action">Explore available apps</button>
+          </section>
 
           <div className="px-4 mb-8">
             <div className="flex items-center justify-between mb-4">
-              <h2 className={`text-[16px] font-extrabold ${hx}`}>Recommended for You</h2>
+              <h2 className={`text-[16px] font-extrabold ${hx}`}>Explore free apps</h2>
               <button onClick={() => setView('charts')} className="text-emerald-700 text-[12.5px] font-semibold">See all</button>
             </div>
             <div className="grid grid-cols-3 gap-x-3 gap-y-5">
@@ -2501,7 +2329,7 @@ function MobileApp({
 
           <div className="px-4 mb-7">
             <div className="flex items-center justify-between mb-3">
-              <h2 className={`text-[16px] font-extrabold ${hx}`}>Top Categories</h2>
+              <h2 className={`text-[16px] font-extrabold ${hx}`}>Browse by what you need</h2>
               <button onClick={() => setView('categories')} className="text-emerald-700 text-[12.5px] font-semibold">See all</button>
             </div>
             <div className="grid grid-cols-3 gap-1">
@@ -2516,13 +2344,13 @@ function MobileApp({
 
           <div className="px-4 mb-8">
             <div className="flex items-center justify-between mb-3">
-              <h2 className={`text-[16px] font-extrabold ${hx}`}>Top Charts</h2>
+              <h2 className={`text-[16px] font-extrabold ${hx}`}>Apps in the catalogue</h2>
               <button onClick={() => setView('charts')} className="text-emerald-700 text-[12.5px] font-semibold">See all</button>
             </div>
             <div className={`rounded-full p-1 flex mb-4 w-fit ${chipx}`}>
               {['Apps', 'Games', 'Tools'].map(tab => (
                 <button key={tab} onClick={() => setChartTab(tab)}
-                  className={`px-4 py-1.5 rounded-full text-[12.5px] font-semibold transition-colors ${chartTab === tab ? 'bg-gradient-to-r from-violet-500 to-indigo-600 text-white' : sx}`}>
+                  className={`px-4 py-1.5 rounded-full text-[12.5px] font-semibold transition-colors ${chartTab === tab ? 'bg-[#6d4aff] text-white' : sx}`}>
                   {tab}
                 </button>
               ))}
@@ -3111,7 +2939,7 @@ function NexaStore() {
   // Soft in-app 404 — outline UFO (matches static error pages)
   if (typeof window !== 'undefined' && !isKnownPath && !pathName.match(/^\/?$/)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-5 py-12" style={{ background: '#faf8f5', color: '#1e2433', fontFamily: "'Inter', system-ui, sans-serif" }}>
+      <div className="min-h-screen flex flex-col items-center justify-center px-5 py-12" style={{ background: '#faf8f5', color: '#1e2433', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
         <div className="w-full max-w-[420px] text-center">
           <div className="mx-auto mb-2.5 w-8 h-8 rounded-full border-2 border-[#1e2433]" />
           <p className="text-[13px] font-semibold text-gray-500 mb-3">NexaStore</p>
@@ -3148,7 +2976,7 @@ function NexaStore() {
   }
 
   return (
-    <div style={{ fontFamily: "'Inter', sans-serif", ...(dark ? { background: '#0a101c', minHeight: '100vh' } : {}) }}>
+    <div style={{ fontFamily: "'DM Sans', sans-serif", ...(dark ? { background: '#0a101c', minHeight: '100vh' } : {}) }}>
       <MobileApp {...shared} />
       <DesktopApp {...shared} />
       {showAuthModal && (
@@ -3291,7 +3119,7 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
                 onDone?.(pick);
               }
             }}
-            className="flex-1 py-2.5 rounded-xl text-[13px] font-bold text-white bg-gradient-to-r from-violet-600 to-emerald-600"
+            className="flex-1 py-2.5 rounded-xl text-[13px] font-bold text-white bg-[#6d4aff]"
           >
             {isLast ? 'Start exploring' : 'Next'}
           </button>
