@@ -2581,7 +2581,7 @@ function MobileApp({
   const [wishlistApps, setWishlistApps] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [downloadApps, setDownloadApps] = useState(() => resolveDownloadApps(filteredApps));
-  const libraryDetailViews = ['myapps', 'installed', 'downloads', 'wishlist'];
+  const libraryDetailViews = ['installed', 'downloads', 'wishlist'];
   const libraryMenu = [
     { id: 'installed', label: 'Installed', icon: CheckSquare },
     { id: 'downloads', label: 'Downloads', icon: Download },
@@ -2939,7 +2939,7 @@ function MobileApp({
               )}
             </div>
           )}
-          {(view === 'myapps' || view === 'installed') && (
+          {view === 'installed' && (
             <div className="grid grid-cols-3 gap-x-3 gap-y-5">
               {(filteredApps || []).filter((a) => isOwned?.(a)).length === 0 ? (
                 <div className="col-span-3">
