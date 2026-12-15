@@ -458,7 +458,7 @@ function avatarInitial(profile) {
 function UserAvatar({ profile, size = 32, className = '', rounded = 'rounded-full', textClass = '' }) {
   const url = resolveAvatarUrl(profile);
   const style = typeof size === 'number' ? { width: size, height: size } : undefined;
-  const base = `overflow-hidden flex items-center justify-center shrink-0 bg-[#6d4aff] text-white font-bold ${rounded} ${className}`;
+  const base = `overflow-hidden flex items-center justify-center shrink-0 bg-[#7A263A] text-white font-bold ${rounded} ${className}`;
   if (url) {
     return (
       <div className={base} style={style}>
@@ -521,28 +521,28 @@ const categoryIconMap = {
 };
 
 const cardThemes = [
-  { grad: 'bg-[#6d4aff]', icon: 'text-violet-600', btn: 'bg-violet-700 hover:bg-violet-800' },
-  { grad: 'bg-[#6d4aff]', icon: 'text-indigo-600', btn: 'bg-indigo-700 hover:bg-indigo-800' },
-  { grad: 'bg-[#6d4aff]', icon: 'text-orange-600', btn: 'bg-orange-600 hover:bg-orange-700' },
-  { grad: 'bg-[#6d4aff]', icon: 'text-emerald-600', btn: 'bg-emerald-700 hover:bg-emerald-800' },
-  { grad: 'bg-[#6d4aff]', icon: 'text-fuchsia-600', btn: 'bg-fuchsia-700 hover:bg-fuchsia-800' },
+  { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-violet-700 hover:bg-violet-800' },
+  { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-[#7A263A] hover:bg-[#641D2F]' },
+  { grad: 'bg-[#7A263A]', icon: 'text-orange-600', btn: 'bg-orange-600 hover:bg-orange-700' },
+  { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-[#7A263A] hover:bg-[#641D2F]' },
+  { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-[#7A263A] hover:bg-[#641D2F]' },
 ];
 
 const smallIconThemes = [
-  'bg-[#6d4aff]',
-  'bg-[#6d4aff]',
-  'bg-[#6d4aff]',
-  'bg-[#6d4aff]',
-  'bg-[#6d4aff]',
+  'bg-[#7A263A]',
+  'bg-[#7A263A]',
+  'bg-[#7A263A]',
+  'bg-[#7A263A]',
+  'bg-[#7A263A]',
 ];
 
 const pastelCategories = [
-  { name: 'Tools', icon: Wrench, bg: 'bg-violet-100', color: 'text-violet-600' },
+  { name: 'Tools', icon: Wrench, bg: 'bg-[#F4E9EB]', color: 'text-[#7A263A]' },
   { name: 'Games', icon: Gamepad2, bg: 'bg-blue-100', color: 'text-blue-600' },
   { name: 'Entertainment', icon: Play, bg: 'bg-rose-100', color: 'text-rose-500' },
   { name: 'Finance', icon: DollarSign, bg: 'bg-orange-100', color: 'text-orange-500' },
-  { name: 'Productivity', icon: Zap, bg: 'bg-emerald-100', color: 'text-emerald-600' },
-  { name: 'Developer', icon: Code, bg: 'bg-indigo-100', color: 'text-indigo-600' },
+  { name: 'Productivity', icon: Zap, bg: 'bg-emerald-100', color: 'text-[#7A263A]' },
+  { name: 'Developer', icon: Code, bg: 'bg-indigo-100', color: 'text-[#7A263A]' },
 ];
 
 
@@ -634,7 +634,7 @@ function AuthModal({ onClose, onAuth, dark = false }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className={`w-full px-4 py-3 border rounded-xl text-[16px] sm:text-[14px] focus:outline-none focus:ring-2 focus:ring-violet-500 ${dark ? "border-white/15 bg-white/5 text-slate-100 placeholder-slate-500" : "border-gray-200 text-gray-900 bg-white"}`}
+              className={`w-full px-4 py-3 border rounded-xl text-[16px] sm:text-[14px] focus:outline-none focus:ring-2 focus:ring-[#7A263A] ${dark ? "border-white/15 bg-white/5 text-slate-100 placeholder-slate-500" : "border-gray-200 text-gray-900 bg-white"}`}
             />
           </div>
 
@@ -652,7 +652,7 @@ function AuthModal({ onClose, onAuth, dark = false }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className={`w-full px-4 py-3 pr-12 border rounded-xl text-[16px] sm:text-[14px] focus:outline-none focus:ring-2 focus:ring-violet-500 ${dark ? "border-white/15 bg-white/5 text-slate-100 placeholder-slate-500" : "border-gray-200 text-gray-900 bg-white"}`}
+                className={`w-full px-4 py-3 pr-12 border rounded-xl text-[16px] sm:text-[14px] focus:outline-none focus:ring-2 focus:ring-[#7A263A] ${dark ? "border-white/15 bg-white/5 text-slate-100 placeholder-slate-500" : "border-gray-200 text-gray-900 bg-white"}`}
               />
               <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 p-1">
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -662,25 +662,25 @@ function AuthModal({ onClose, onAuth, dark = false }) {
           )}
 
           {error && <p className="text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 text-[13px] font-medium leading-snug">{error}</p>}
-          {info && <p className="text-emerald-600 text-[13px] font-medium">{info}</p>}
+          {info && <p className="text-[#7A263A] text-[13px] font-medium">{info}</p>}
 
-          <button type="submit" disabled={loading} className="w-full bg-[#6d4aff] text-white py-2.5 rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50 text-[14px]">
+          <button type="submit" disabled={loading} className="w-full bg-[#7A263A] text-white py-2.5 rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50 text-[14px]">
             {loading ? 'Please wait…' : (mode === 'forgot' ? 'Send reset link' : (isSignUp ? 'Sign Up' : 'Sign In'))}
           </button>
         </form>
 
         {mode === 'auth' && !isSignUp && (
-          <button type="button" onClick={() => { setMode('forgot'); setError(''); setInfo(''); }} className="w-full mt-3 text-gray-500 hover:text-violet-600 text-[12.5px] font-semibold">
+          <button type="button" onClick={() => { setMode('forgot'); setError(''); setInfo(''); }} className="w-full mt-3 text-gray-500 hover:text-[#7A263A] text-[12.5px] font-semibold">
             Forgot password?
           </button>
         )}
         {mode === 'forgot' && (
-          <button type="button" onClick={() => { setMode('auth'); setError(''); setInfo(''); }} className="w-full mt-3 text-gray-500 hover:text-violet-600 text-[12.5px] font-semibold">
+          <button type="button" onClick={() => { setMode('auth'); setError(''); setInfo(''); }} className="w-full mt-3 text-gray-500 hover:text-[#7A263A] text-[12.5px] font-semibold">
             Back to sign in
           </button>
         )}
         {mode === 'auth' && (
-          <button onClick={() => { setIsSignUp(!isSignUp); setError(''); setInfo(''); }} className="w-full mt-4 text-violet-600 hover:text-violet-700 text-[13px] font-semibold">
+          <button onClick={() => { setIsSignUp(!isSignUp); setError(''); setInfo(''); }} className="w-full mt-4 text-[#7A263A] hover:text-[#641D2F] text-[13px] font-semibold">
             {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
           </button>
         )}
@@ -885,12 +885,12 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
     return (
       <div className={`${bg} max-w-2xl mx-auto px-1 py-6`}>
         <div className={`rounded-2xl border p-6 text-center ${card}`}>
-          <div className="w-14 h-14 rounded-2xl bg-[#6d4aff] flex items-center justify-center mx-auto mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#7A263A] flex items-center justify-center mx-auto mb-4">
             <User size={26} className="text-white" />
           </div>
           <p className={`font-bold text-[16px] ${text} mb-1`}>Your profile</p>
           <p className={`text-[13px] ${subtext} mb-5`}>Sign in to manage your account and downloads.</p>
-          <button onClick={onOpenAuth} className="bg-[#6d4aff] text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">
+          <button onClick={onOpenAuth} className="bg-[#7A263A] text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">
             Sign in
           </button>
         </div>
@@ -991,7 +991,7 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
         {onToggleTheme && (
           <div className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border ${card}`}>
             <span className={`flex items-center gap-3 font-semibold text-[14px] ${text}`}>
-              <Eye size={18} className="text-violet-500" /> Appearance
+              <Eye size={18} className="text-[#7A263A]" /> Appearance
             </span>
             <div className="flex rounded-full overflow-hidden border border-gray-200/20 text-[11px] font-bold">
               <button type="button" onClick={() => onToggleTheme('light')} className={`px-3 py-1 ${!dark ? 'bg-violet-600 text-white' : 'text-slate-400'}`}>Light</button>
@@ -1029,7 +1029,7 @@ function ToastStack({ toasts, onDismiss }) {
         const shell = isErr
           ? 'bg-white border border-amber-200 text-gray-900 shadow-xl'
           : isOk
-            ? 'bg-emerald-600 text-white shadow-lg'
+            ? 'bg-[#7A263A] text-white shadow-lg'
             : 'bg-gray-900 text-white shadow-lg';
         return (
           <div
@@ -1044,7 +1044,7 @@ function ToastStack({ toasts, onDismiss }) {
               {(t.reportable || t.type === 'fatal') && (
                 <button
                   type="button"
-                  className="mt-2 text-[12px] font-bold text-violet-600 hover:text-violet-700"
+                  className="mt-2 text-[12px] font-bold text-[#7A263A] hover:text-[#641D2F]"
                   onClick={() => {
                     reportErrorToSupport(
                       buildErrorReportPayload({
@@ -1235,14 +1235,14 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
             {app.logo_url ? (
               <img src={app.logo_url} alt={app.name} className="w-full h-full object-cover" />
             ) : (
-              <div className={`w-full h-full bg-[#6d4aff] flex items-center justify-center`}>
+              <div className={`w-full h-full bg-[#7A263A] flex items-center justify-center`}>
                 <Icon size={36} className="text-white" strokeWidth={2} />
               </div>
             )}
           </div>
           <div className="flex-1 min-w-0 pt-1">
             <h1 className={`text-2xl font-extrabold ${text} leading-tight mb-1`}>{app.name}</h1>
-            {devName && <p className="text-violet-500 font-semibold text-[13.5px] mb-1">{devName}</p>}
+            {devName && <p className="text-[#7A263A] font-semibold text-[13.5px] mb-1">{devName}</p>}
             {app.tagline && <p className={`text-[13px] ${subtext}`}>{app.tagline}</p>}
           </div>
         </div>
@@ -1271,7 +1271,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
           <>
             <div className={`w-px h-8 ${divider}`} />
             <div>
-              <p className={`font-bold text-[15px] ${(parseFloat(app.price) || 0) > 0 ? 'text-emerald-500' : text}`}>
+              <p className={`font-bold text-[15px] ${(parseFloat(app.price) || 0) > 0 ? 'text-[#7A263A]' : text}`}>
                 {formatPrice(app.price)}
               </p>
               <p className={`text-[11.5px] ${subtext}`}>Price</p>
@@ -1283,8 +1283,8 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
           <button onClick={() => !isInstalling && onInstall(app)} disabled={isInstalling}
             className={`relative flex-1 overflow-hidden text-white py-3 rounded-xl font-bold text-[14px] flex items-center justify-center gap-2 hover:opacity-90 transition-opacity ${
               (parseFloat(app.price) || 0) > 0 && !owned
-                ? 'bg-[#6d4aff]'
-                : 'bg-[#6d4aff]'
+                ? 'bg-[#7A263A]'
+                : 'bg-[#7A263A]'
             }`}>
             {isInstalling && <div className="absolute inset-y-0 left-0 bg-white/20 transition-all duration-150" style={{ width: `${installPct}%` }} />}
             <span className="relative flex items-center gap-2">
@@ -1344,7 +1344,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
                 <div key={star} className="flex items-center gap-2">
                   <span className={`text-[11px] w-2.5 ${subtext}`}>{star}</span>
                   <div className={`flex-1 h-1.5 rounded-full ${dark ? 'bg-white/10' : 'bg-gray-100'} overflow-hidden`}>
-                    <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${(distribution[idx] / maxDist) * 100}%` }} />
+                    <div className="h-full bg-[#F4E9EB]0 rounded-full transition-all" style={{ width: `${(distribution[idx] / maxDist) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -1358,13 +1358,13 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
               <textarea value={myReviewText} onChange={(e) => setMyReviewText(e.target.value)} placeholder="Share your thoughts (optional)"
                 className={`w-full px-3 py-2 rounded-xl text-[13px] h-16 resize-none mb-2.5 focus:outline-none ${dark ? 'bg-white/10 text-white placeholder-slate-500' : 'bg-white border border-gray-200 text-gray-800'}`} />
               {reviewError && <p className="text-red-500 text-[12px] mb-2">{reviewError}</p>}
-              <button onClick={handleSubmitReview} disabled={submittingReview} className="bg-[#6d4aff] text-white px-4 py-2 rounded-xl font-semibold text-[13px] disabled:opacity-50">
+              <button onClick={handleSubmitReview} disabled={submittingReview} className="bg-[#7A263A] text-white px-4 py-2 rounded-xl font-semibold text-[13px] disabled:opacity-50">
                 {submittingReview ? (myExistingReview ? 'Saving…' : 'Posting…') : (myExistingReview ? 'Save changes' : 'Post review')}
               </button>
             </div>
           )}
           {!session && (
-            <button onClick={onOpenAuth} className="text-[13px] font-semibold text-violet-500 mb-5">Sign in to leave a review</button>
+            <button onClick={onOpenAuth} className="text-[13px] font-semibold text-[#7A263A] mb-5">Sign in to leave a review</button>
           )}
           {myExistingReview && (
             <p className={`text-[12.5px] ${subtext} mb-5`}>You've already reviewed this app.</p>
@@ -1375,7 +1375,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
             {reviews.map((r) => (
               <div key={r.id} className={`pb-4 border-b ${border}`}>
                 <div className="flex items-center gap-2.5 mb-1.5">
-                  <div className="w-8 h-8 rounded-full bg-[#6d4aff] flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[#7A263A] flex items-center justify-center flex-shrink-0">
                     <User size={14} className="text-white" strokeWidth={2.3} />
                   </div>
                   <div className="flex-1">
@@ -1422,7 +1422,7 @@ function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
     <div className="nexa-app-card flex flex-col items-stretch group">
       <button type="button" onClick={() => onOpen(app)} className="text-left flex flex-col items-stretch">
         {/* Square logo — Play Store style */}
-        <div className={`w-full aspect-square max-w-[120px] mx-auto rounded-[22%] overflow-hidden shadow-sm bg-[#6d4aff] flex items-center justify-center`}>
+        <div className={`w-full aspect-square max-w-[120px] mx-auto rounded-[22%] overflow-hidden shadow-sm bg-[#7A263A] flex items-center justify-center`}>
           {app.logo_url ? (
             <img src={app.logo_url} alt={app.name} className="w-full h-full object-cover" />
           ) : (
@@ -1444,7 +1444,7 @@ function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
               <span className={subCls}>New</span>
             )}
             {isPaid && (
-              <span className={`ml-1 font-semibold ${dark ? 'text-emerald-400' : 'text-emerald-600'}`}>Free</span>
+              <span className={`ml-1 font-semibold ${dark ? 'text-[#D99AA8]' : 'text-[#7A263A]'}`}>Free</span>
             )}
           </div>
         </div>
@@ -1459,7 +1459,7 @@ function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
             : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
         }`}
       >
-        {installing && <div className="absolute inset-y-0 left-0 bg-violet-500/30 transition-all duration-150" style={{ width: `${pct}%` }} />}
+        {installing && <div className="absolute inset-y-0 left-0 bg-[#F4E9EB]0/30 transition-all duration-150" style={{ width: `${pct}%` }} />}
         <span className="relative flex items-center justify-center gap-1">{btnLabel}</span>
       </button>
     </div>
@@ -1495,7 +1495,7 @@ function StarRating({ value }) {
 function EmptyLibraryState({ view, session, onOpenAuth, dark }) {
   const map = { installed:{icon:CheckSquare,title:'Nothing installed yet',body:'Apps you install from NexaStore will appear here.'}, downloads:{icon:Download,title:'No downloads yet',body:'Your download history will show up here.'}, wishlist:{icon:Heart,title:'Your wishlist is empty',body:'Save apps you want to try later.'}, library:{icon:Package,title:'Nothing here yet',body:''} };
   const copy=map[view]||map.library, Icon=copy.icon;
-  return <div className="flex flex-col items-center justify-center py-16 px-4 text-center"><div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${dark?'bg-white/10':'bg-gray-100'}`}><Icon size={28} className={dark?'text-slate-400':'text-gray-400'} strokeWidth={2}/></div><p className={`font-bold mb-1 ${dark?'text-white':'text-gray-900'}`}>{copy.title}</p><p className={`text-[13px] max-w-xs ${dark?'text-slate-400':'text-gray-400'}`}>{copy.body}</p>{!session&&<button onClick={onOpenAuth} className="mt-5 bg-[#6d4aff] text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">Sign in</button>}</div>;
+  return <div className="flex flex-col items-center justify-center py-16 px-4 text-center"><div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${dark?'bg-white/10':'bg-gray-100'}`}><Icon size={28} className={dark?'text-slate-400':'text-gray-400'} strokeWidth={2}/></div><p className={`font-bold mb-1 ${dark?'text-white':'text-gray-900'}`}>{copy.title}</p><p className={`text-[13px] max-w-xs ${dark?'text-slate-400':'text-gray-400'}`}>{copy.body}</p>{!session&&<button onClick={onOpenAuth} className="mt-5 bg-[#7A263A] text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">Sign in</button>}</div>;
 }
 /* ============================================
    DESKTOP — light theme (md and up)
@@ -1525,7 +1525,7 @@ function DesktopSidebar({ view, setView }) {
       <nav className="flex-1 px-4 space-y-1 overflow-auto">
         {navItems.map(({ id, label, icon: Icon, badge }) => (
           <button key={id} onClick={() => setView(id)}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all ${view === id ? 'bg-[#6d4aff] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all ${view === id ? 'bg-[#7A263A] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
             <span className="flex items-center gap-3 text-[15px]">
               <Icon size={19} strokeWidth={2.2} />
               {label}
@@ -1537,7 +1537,7 @@ function DesktopSidebar({ view, setView }) {
           <p className="text-[11px] font-bold text-gray-400 px-4 mb-2 tracking-wider">LIBRARY</p>
           {libraryItems.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setView(id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-[15px] ${view === id ? 'bg-[#6d4aff] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-[15px] ${view === id ? 'bg-[#7A263A] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
               <Icon size={19} strokeWidth={2.2} />
               {label}
             </button>
@@ -1674,10 +1674,10 @@ function DesktopApp({
 
   return (
     <div className={`nexa-storefront nexastore-desktop hidden md:flex min-h-screen w-full ${dark ? "text-slate-100" : "text-gray-900"}`} style={pageBg}>
-      <DesktopSidebar view={view} setView={setView} />
       <main className="flex-1 flex flex-col min-w-0">
         <header className={`nexa-store-header sticky top-0 z-20 border-b ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white border-gray-100"}`}>
           <div className="px-8 py-4 flex items-center gap-6">
+            <div className="flex items-center gap-2 shrink-0"><button type="button" onClick={() => setView('discover')} className="px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white">Apps</button><button type="button" onClick={() => setView('games')} className="px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100">Games</button></div>
             <div className="flex-1 max-w-2xl">
               <div className="relative">
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search for apps, games, tools and more..."
@@ -1774,11 +1774,11 @@ function DesktopApp({
               </>
             )}
 
-            {(view === 'discover' || view === 'charts') && (
+            {(view === 'discover' || view === 'games' || view === 'charts') && (
               <div>
-                <h2 className={`text-[19px] font-extrabold ${hx} mb-5`}>{viewTitles[view]}</h2>
+                <h1 className="text-[26px] font-bold mb-6">{view === 'games' ? 'Games' : 'Apps'}</h1>
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
-                  {filteredApps.map((app, i) => (
+                  {filteredApps.filter(app => view === 'games' ? /game/i.test(app.category || '') : !/game/i.test(app.category || '')).map((app, i) => (
                     <AppCard key={app.id} app={app} index={i} onOpen={onOpenApp} onInstall={handleInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
                   ))}
                 </div>
@@ -1791,7 +1791,7 @@ function DesktopApp({
                 <div className="grid grid-cols-3 md:grid-cols-6 gap-4 mb-9">
                   {categories.map(({ name, icon: Icon, count, bg, color }) => (
                     <button key={name} onClick={() => setSelectedCategory(selectedCategory === name ? null : name)}
-                      className={`flex flex-col items-center gap-2.5 py-4 rounded-2xl transition-colors ${selectedCategory === name ? 'bg-violet-50 ring-2 ring-violet-400' : 'hover:bg-gray-50'}`}>
+                      className={`flex flex-col items-center gap-2.5 py-4 rounded-2xl transition-colors ${selectedCategory === name ? 'bg-[#F4E9EB] ring-2 ring-[#7A263A]' : 'hover:bg-gray-50'}`}>
                       <div className={`w-14 h-14 rounded-2xl ${bg} flex items-center justify-center`}>
                         <Icon size={24} className={color} strokeWidth={2.1} />
                       </div>
@@ -1890,7 +1890,6 @@ function DesktopApp({
             {!loading && filteredApps.length === 0 && !libraryViews.includes(view) && view !== 'profile' && <p className="text-center py-16 text-gray-400 text-sm">No apps found</p>}
           </div>
 
-          <DesktopRightSidebar topApps={filteredApps} latestApps={filteredApps} onOpenApp={onOpenApp}  />
         </div>
       </main>
     </div>
@@ -1931,9 +1930,9 @@ function MobileBottomNav({ view, setView, dark = false }) {
           return (
             <button key={id} type="button" onClick={() => setView(id)}
               className="flex-1 py-2.5 flex flex-col items-center gap-0.5 relative">
-              {on && <span className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-0.5 rounded-full bg-emerald-600" />}
-              <Icon size={22} strokeWidth={on ? 2.4 : 2} className={on ? 'text-emerald-500' : (dark ? 'text-slate-500' : 'text-gray-500')} />
-              <span className={`text-[10px] font-semibold ${on ? 'text-emerald-700' : 'text-gray-500'}`}>{label}</span>
+              {on && <span className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-0.5 rounded-full bg-[#7A263A]" />}
+              <Icon size={22} strokeWidth={on ? 2.4 : 2} className={on ? 'text-[#7A263A]' : (dark ? 'text-slate-500' : 'text-gray-500')} />
+              <span className={`text-[10px] font-semibold ${on ? 'text-[#7A263A]' : 'text-gray-500'}`}>{label}</span>
             </button>
           );
         })}
@@ -2028,15 +2027,16 @@ function MobileApp({
             </button>
             {session && profile ? (
               <button type="button" onClick={() => setView('profile')} className="rounded-full shrink-0 focus:outline-none">
-                <UserAvatar profile={profile} size={32} className="bg-[#6d4aff]" />
+                <UserAvatar profile={profile} size={32} className="bg-[#7A263A]" />
               </button>
             ) : (
-              <button type="button" onClick={onOpenAuth} className="text-[12px] font-bold text-emerald-700 px-2.5 py-1 rounded-full bg-emerald-50 shrink-0">
+              <button type="button" onClick={onOpenAuth} className="text-[12px] font-bold text-[#7A263A] px-2.5 py-1 rounded-full bg-[#F4E9EB] shrink-0">
                 Sign in
               </button>
             )}
           </div>
         </div>
+        <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('discover')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white">Apps</button><button type="button" onClick={() => setView('games')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200">Games</button></div>
       )}
 
 {view === 'home' && (
@@ -2051,7 +2051,7 @@ function MobileApp({
           <div className="px-4 mb-8">
             <div className="flex items-center justify-between mb-4">
               <h2 className={`text-[16px] font-extrabold ${hx}`}>Explore free apps</h2>
-              <button onClick={() => setView('charts')} className="text-emerald-700 text-[12.5px] font-semibold">See all</button>
+              <button onClick={() => setView('charts')} className="text-[#7A263A] text-[12.5px] font-semibold">See all</button>
             </div>
             <div className="grid grid-cols-3 gap-x-3 gap-y-5">
               {filteredApps.slice(0, 4).map((app, i) => (
@@ -2063,7 +2063,7 @@ function MobileApp({
           <div className="px-4 mb-7">
             <div className="flex items-center justify-between mb-3">
               <h2 className={`text-[16px] font-extrabold ${hx}`}>Browse by what you need</h2>
-              <button onClick={() => setView('categories')} className="text-emerald-700 text-[12.5px] font-semibold">See all</button>
+              <button onClick={() => setView('categories')} className="text-[#7A263A] text-[12.5px] font-semibold">See all</button>
             </div>
             <div className="grid grid-cols-3 gap-1">
               {categories.map((cat) => (
@@ -2078,12 +2078,12 @@ function MobileApp({
           <div className="px-4 mb-8">
             <div className="flex items-center justify-between mb-3">
               <h2 className={`text-[16px] font-extrabold ${hx}`}>Apps in the catalogue</h2>
-              <button onClick={() => setView('charts')} className="text-emerald-700 text-[12.5px] font-semibold">See all</button>
+              <button onClick={() => setView('charts')} className="text-[#7A263A] text-[12.5px] font-semibold">See all</button>
             </div>
             <div className={`rounded-full p-1 flex mb-4 w-fit ${chipx}`}>
               {['Apps', 'Games', 'Tools'].map(tab => (
                 <button key={tab} onClick={() => setChartTab(tab)}
-                  className={`px-4 py-1.5 rounded-full text-[12.5px] font-semibold transition-colors ${chartTab === tab ? 'bg-[#6d4aff] text-white' : sx}`}>
+                  className={`px-4 py-1.5 rounded-full text-[12.5px] font-semibold transition-colors ${chartTab === tab ? 'bg-[#7A263A] text-white' : sx}`}>
                   {tab}
                 </button>
               ))}
@@ -2117,7 +2117,7 @@ function MobileApp({
           <div className="grid grid-cols-3 gap-1 mb-6">
             {categories.map((cat) => (
               <button key={cat.name} onClick={() => setSelectedCategory(selectedCategory === cat.name ? null : cat.name)}
-                className={`rounded-2xl ${selectedCategory === cat.name ? 'bg-gray-100 ring-1 ring-violet-400' : ''}`}>
+                className={`rounded-2xl ${selectedCategory === cat.name ? 'bg-gray-100 ring-1 ring-[#7A263A]' : ''}`}>
                 <MobileCategoryChip {...cat} dark={dark} />
               </button>
             ))}
@@ -2130,27 +2130,13 @@ function MobileApp({
         </div>
       )}
 
-      {view === 'charts' && (
+      {(view === 'charts' || view === 'discover' || view === 'games') && (
         <div className="px-4 mb-8">
-          <h2 className={`text-[16px] font-extrabold ${hx} mb-4`}>Top Charts</h2>
-          <div className="space-y-3">
-            {filteredApps.map((app, i) => {
-              return (
-                <div key={app.id} onClick={() => onOpenApp(app)} className="w-full flex items-center gap-3 text-left cursor-pointer">
-                  <span className={`text-[13px] font-bold ${sx} w-4`}>{i + 1}</span>
-                  <SmallAppBadge app={app} size="w-10 h-10" themeClass={smallIconThemes[i % smallIconThemes.length]} />
-                  <div className="flex-1 min-w-0">
-                    <p className={`font-bold text-[13.5px] ${hx} truncate leading-tight`}>{app.name}</p>
-                    <p className={`text-[11.5px] ${sx} truncate`}>{app.category}</p>
-                  </div>
-                  {app.rating ? (
-                    <span className="text-yellow-400 text-[12.5px] font-semibold flex items-center gap-1">
-                      <Star size={12} className="fill-yellow-400" /> {app.rating}
-                    </span>
-                  ) : null}
-                </div>
-              );
-            })}
+          <h1 className="text-[22px] font-bold mb-4">{view === 'games' ? 'Games' : 'Apps'}</h1>
+          <div className="grid grid-cols-3 gap-x-3 gap-y-5">
+            {filteredApps.filter(app => view === 'games' ? /game/i.test(app.category || '') : !/game/i.test(app.category || '')).map((app, i) => (
+              <AppCard key={app.id} app={app} index={i} onOpen={onOpenApp} onInstall={handleInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
+            ))}
           </div>
         </div>
       )}
@@ -2167,7 +2153,7 @@ function MobileApp({
                     <p className={`font-bold text-[13.5px] ${hx} truncate leading-tight`}>{app.name}</p>
                     <p className={`text-[11.5px] ${sx}`}>Version {app.version || '1.0.0'}</p>
                   </div>
-                  <button onClick={(e) => e.stopPropagation()} className="text-emerald-700 font-bold text-[12.5px]">Update</button>
+                  <button onClick={(e) => e.stopPropagation()} className="text-[#7A263A] font-bold text-[12.5px]">Update</button>
                 </div>
               );
             })}
@@ -2182,7 +2168,7 @@ function MobileApp({
             {libraryMenu.map(({ id, label, icon: Icon }) => (
               <button key={id} onClick={() => setView(id)} className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl transition-colors ${cardx} ${dark ? "hover:bg-white/10" : "hover:bg-gray-100"}`}>
                 <span className={`flex items-center gap-3 font-semibold text-[14px] ${hx}`}>
-                  <Icon size={19} strokeWidth={2.1} className="text-emerald-700" />
+                  <Icon size={19} strokeWidth={2.1} className="text-[#7A263A]" />
                   {label}
                 </span>
                 <ChevronRight size={17} className={sx} />
@@ -2220,7 +2206,7 @@ function MobileApp({
                       </>
                     ) : (
                       <button type="button" onClick={() => { onOpenAuth(); setShowProfileMenu(false); }}
-                        className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-gray-50 text-[13px] font-semibold text-emerald-700">
+                        className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-gray-50 text-[13px] font-semibold text-[#7A263A]">
                         Sign in
                       </button>
                     )}
@@ -2231,10 +2217,10 @@ function MobileApp({
             <div className="flex flex-col items-center mt-2">
               {session && profile ? (
                 <div className="shadow-lg ring-4 ring-white rounded-full">
-                  <UserAvatar profile={profile} size={112} className="bg-[#6d4aff] text-3xl" />
+                  <UserAvatar profile={profile} size={112} className="bg-[#7A263A] text-3xl" />
                 </div>
               ) : (
-                <div className="w-28 h-28 rounded-full overflow-hidden shadow-lg ring-4 ring-white bg-[#6d4aff] flex items-center justify-center text-white">
+                <div className="w-28 h-28 rounded-full overflow-hidden shadow-lg ring-4 ring-white bg-[#7A263A] flex items-center justify-center text-white">
                   <User size={40} strokeWidth={1.8} />
                 </div>
               )}
@@ -2246,7 +2232,7 @@ function MobileApp({
               )}
               {!session && (
                 <button type="button" onClick={onOpenAuth}
-                  className="mt-3 px-5 py-2 rounded-full bg-emerald-600 text-white text-[13px] font-bold">
+                  className="mt-3 px-5 py-2 rounded-full bg-[#7A263A] text-white text-[13px] font-bold">
                   Sign in
                 </button>
               )}
@@ -2268,7 +2254,7 @@ function MobileApp({
 
 {libraryDetailViews.includes(view) && view !== 'profile' && (
         <div className="px-4 mb-8">
-          <button onClick={() => setView('library')} className="text-emerald-700 text-[12.5px] font-semibold mb-3 flex items-center gap-1">
+          <button onClick={() => setView('library')} className="text-[#7A263A] text-[12.5px] font-semibold mb-3 flex items-center gap-1">
             <ChevronRight size={14} strokeWidth={2.5} className="rotate-180" /> Library
           </button>
           {view === 'wishlist' && wishlistLoading && (
@@ -2292,7 +2278,7 @@ function MobileApp({
                       {app.logo_url ? (
                         <img src={app.logo_url} alt="" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-[#6d4aff] flex-shrink-0" />
+                        <div className="w-12 h-12 rounded-xl bg-[#7A263A] flex-shrink-0" />
                       )}
                       <div className="min-w-0 flex-1">
                         <p className={`font-bold text-[14px] truncate ${hx}`}>{app.name}</p>
@@ -2304,7 +2290,7 @@ function MobileApp({
                     <button
                       type="button"
                       onClick={() => handleInstall(app)}
-                      className="px-3 py-2 rounded-xl text-[12px] font-bold text-white bg-emerald-600 flex-shrink-0"
+                      className="px-3 py-2 rounded-xl text-[12px] font-bold text-white bg-[#7A263A] flex-shrink-0"
                     >
                       {installState?.appId === app.id ? `${Math.round((installState.progress || 0) * 100)}%` : 'Get again'}
                     </button>
@@ -2335,8 +2321,7 @@ function MobileApp({
       {loading && view === 'home' && <p className="text-center py-10 text-gray-500 text-sm">Loading apps…</p>}
       {!loading && filteredApps.length === 0 && !libraryDetailViews.includes(view) && view !== 'library' && view !== 'profile' && <p className="text-center py-10 text-gray-500 text-sm">No apps found</p>}
 
-      <div className="h-20" />
-      <MobileBottomNav view={view} setView={setView} dark={dark} />
+      <div className="h-8" />
     </div>
   );
 }
@@ -2348,7 +2333,7 @@ function MobileApp({
    ============================================ */
 
 function NexaStore() {
-  const [view, setView] = useState('home');
+  const [view, setView] = useState('discover');
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [allApps, setAllApps] = useState([]);
@@ -2797,7 +2782,7 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
     <div className="fixed inset-0 z-[320] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" style={{ fontFamily: "'Poppins', sans-serif" }}>
       <div className={`w-full max-w-md rounded-3xl shadow-2xl overflow-hidden ${dark ? 'bg-[#121a2e] border border-white/10' : 'bg-white border border-gray-200'}`}>
         <div className="px-5 pt-5 pb-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-violet-500">Getting started · {step + 1}/{steps.length}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#7A263A]">Getting started · {step + 1}/{steps.length}</p>
           <h2 className={`text-[18px] font-extrabold mt-1 ${dark ? 'text-white' : 'text-gray-900'}`}>{s.title}</h2>
           <p className={`text-[13.5px] mt-2 leading-relaxed ${dark ? 'text-slate-400' : 'text-gray-500'}`}>{s.body}</p>
         </div>
@@ -2806,13 +2791,13 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
           <div className="px-5 py-3">
             <div className="rounded-2xl overflow-hidden border border-black/10 shadow-inner flex h-28">
               <button type="button" onClick={() => { setPick('light'); onThemeChange?.('light'); }}
-                className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'light' ? 'ring-2 ring-inset ring-violet-500' : ''}`}
+                className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'light' ? 'ring-2 ring-inset ring-[#7A263A]' : ''}`}
                 style={{ background: '#f8f9fa' }}>
                 <div className="w-14 h-9 rounded-md bg-white border border-gray-200 shadow-sm mb-1.5" />
                 <span className="text-[11px] font-bold text-gray-800">Light</span>
               </button>
               <button type="button" onClick={() => { setPick('dark'); onThemeChange?.('dark'); }}
-                className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'dark' ? 'ring-2 ring-inset ring-violet-400' : ''}`}
+                className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'dark' ? 'ring-2 ring-inset ring-[#7A263A]' : ''}`}
                 style={{ background: '#151d33' }}>
                 <div className="w-14 h-9 rounded-md mb-1.5 border border-white/15"
                   style={{ background: '#262044' }} />
@@ -2852,7 +2837,7 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
                 onDone?.(pick);
               }
             }}
-            className="flex-1 py-2.5 rounded-xl text-[13px] font-bold text-white bg-[#6d4aff]"
+            className="flex-1 py-2.5 rounded-xl text-[13px] font-bold text-white bg-[#7A263A]"
           >
             {isLast ? 'Start exploring' : 'Next'}
           </button>
