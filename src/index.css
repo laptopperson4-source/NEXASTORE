@@ -1,166 +1,25 @@
 
 @import "tailwindcss";
 
-/* NexaStore customer storefront — retain the established violet / navy identity. */
-.nexa-storefront {
-  --nexa-accent: #6d4aff;
-  --nexa-accent-strong: #5935dc;
-  --nexa-accent-soft: rgba(109, 74, 255, .10);
-  font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  letter-spacing: -0.012em;
-}
-.nexa-storefront button,
-.nexa-storefront a,
-.nexa-storefront input { -webkit-tap-highlight-color: transparent; }
-.nexa-storefront button { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
-.nexa-storefront button:focus-visible,
-.nexa-storefront a:focus-visible,
-.nexa-storefront input:focus-visible { outline: 3px solid rgba(109,74,255,.32); outline-offset: 2px; }
 
-.nexastore-desktop { background-color: #f6f7fb; }
-.nexastore-desktop .nexa-store-sidebar {
-  width: 252px; flex: 0 0 252px; padding: 0 12px 18px;
-  background: #fff; border-color: #e9eaf1;
-}
-.nexastore-desktop .nexa-store-sidebar > div:first-child { padding: 28px 16px 26px; }
-.nexastore-desktop .nexa-store-sidebar nav > button,
-.nexastore-desktop .nexa-store-sidebar nav > div button { border-radius: 14px; }
-.nexastore-desktop .nexa-store-header { background: rgba(255,255,255,.92); border-color: #e9eaf1; backdrop-filter: blur(18px); }
-.nexastore-desktop .nexa-store-header > div { max-width: 1600px; margin: 0 auto; padding: 16px 32px; }
-.nexastore-desktop .nexa-store-header input { background: #f2f3f8; border: 1px solid #e9eaf1; min-height: 46px; }
-.nexastore-desktop .nexa-store-content { width: 100%; max-width: 1500px; margin: 0 auto; padding: 30px 34px 56px; }
-.nexastore-desktop .nexa-store-right-rail { width: 304px; flex: 0 0 304px; background: #fff; border-color: #e9eaf1; padding: 28px 22px; }
-.nexastore-desktop .nexa-app-card {
-  padding: 12px 10px 13px; border: 1px solid transparent; border-radius: 20px;
-  background: rgba(255,255,255,.72);
-}
-.nexastore-desktop .nexa-app-card:hover {
-  background: #fff; border-color: #e8e5fa; box-shadow: 0 12px 30px rgba(39,31,85,.08); transform: translateY(-2px);
-}
-.nexastore-desktop .nexa-app-card > button:first-child > div:first-child {
-  max-width: none; border-radius: 23%; box-shadow: 0 5px 16px rgba(24,20,52,.10);
-}
-.nexastore-desktop .nexa-app-card > button:last-child { min-height: 34px; margin-top: 12px; background: #f0edff; color: #5637c8; }
-.nexastore-desktop .nexa-app-card > button:last-child:hover { background: #e5dfff; }
-
-.nexastore-mobile { background-color: #f6f7fb; }
-.nexastore-mobile .nexa-mobile-header { background: rgba(246,247,251,.94); padding: 12px 16px 10px; }
-.nexastore-mobile .nexa-mobile-header > div { min-height: 48px; border-radius: 17px; box-shadow: 0 4px 18px rgba(25,24,54,.06); }
-.nexastore-mobile .nexa-mobile-nav { background: rgba(255,255,255,.96); border-color: #e9eaf1; padding-bottom: env(safe-area-inset-bottom); }
-.nexastore-mobile .nexa-mobile-nav > div { min-height: 62px; }
-.nexastore-mobile .nexa-app-card { padding: 8px 6px 10px; border-radius: 17px; }
-.nexastore-mobile .nexa-app-card:active { transform: scale(.98); }
-.nexastore-mobile .nexa-app-card > button:first-child > div:first-child { max-width: none; border-radius: 23%; box-shadow: 0 4px 12px rgba(24,20,52,.10); }
-.nexastore-mobile .nexa-app-card > button:last-child { min-height: 32px; margin-top: 9px; background: #f0edff; color: #5637c8; }
-.nexastore-mobile .nexa-app-card > button:last-child:hover { background: #e5dfff; }
-
-:root[data-theme="dark"] .nexa-storefront .nexa-app-card { background: rgba(255,255,255,.035); border-color: rgba(255,255,255,.055); }
-:root[data-theme="dark"] .nexa-storefront .nexa-app-card:hover { background: rgba(255,255,255,.075); border-color: rgba(167,139,250,.24); box-shadow: 0 12px 30px rgba(0,0,0,.18); }
-:root[data-theme="dark"] .nexa-storefront .nexa-app-card > button:last-child { background: rgba(139,112,255,.18); color: #d4caff; }
-:root[data-theme="dark"] .nexastore-desktop .nexa-store-sidebar,
-:root[data-theme="dark"] .nexastore-desktop .nexa-store-right-rail { background: #12172f; border-color: rgba(255,255,255,.09); }
-:root[data-theme="dark"] .nexastore-desktop .nexa-store-header { background: rgba(18,23,47,.94); border-color: rgba(255,255,255,.09); }
-:root[data-theme="dark"] .nexastore-mobile .nexa-mobile-header { background: rgba(10,14,39,.94); }
-:root[data-theme="dark"] .nexastore-mobile .nexa-mobile-nav { background: rgba(18,23,47,.96); border-color: rgba(255,255,255,.09); }
-
-@media (max-width: 767px) {
-  .nexastore-mobile .nexa-app-card > button:first-child > div:first-child { border-radius: 21%; }
-}
-
-/* App detail view: a focused Play Store-style product page. */
-.nexa-app-detail { background-color: #f6f5f2; }
-.nexa-app-detail > div:first-child { min-height: 58px; backdrop-filter: blur(16px); }
-.nexa-app-detail-content { padding-top: 34px; padding-bottom: 64px; }
-.nexa-app-detail-content > div:first-child { align-items: center; gap: 22px; }
-.nexa-app-detail-content > div:first-child > div:first-child {
-  width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 28px rgba(35,26,83,.12);
-}
-.nexa-app-detail-content h1 { letter-spacing: -.035em; }
-:root[data-theme="dark"] .nexa-app-detail { background-color: #0c1222; }
-:root[data-theme="dark"] .nexa-app-detail-content > div:first-child > div:first-child { box-shadow: 0 12px 28px rgba(0,0,0,.28); }
-@media (max-width: 767px) {
-  .nexa-app-detail-content { padding-top: 24px; }
-  .nexa-app-detail-content > div:first-child > div:first-child { width: 88px; height: 88px; border-radius: 22px; }
-}
-
-
-/* NexaStore's catalogue-first home treatment. Flat brand colour; no promotional carousel. */
-.nexa-home-intro {
-  display: block;
-  padding: 34px 38px;
-  background: #eeebff;
-  border: 1px solid #ddd6ff;
-  border-radius: 20px;
-  color: #201744;
-}
-.nexa-home-intro-copy { max-width: 720px; }
-.nexa-eyebrow {
-  margin: 0 0 14px;
-  color: #5b3bd1;
-  font-size: 10px;
-  line-height: 1.2;
-  font-weight: 800;
-  letter-spacing: .14em;
-}
-.nexa-home-intro h1 {
-  max-width: 680px;
-  margin: 0;
-  color: #211747;
-  font-family: "Poppins", sans-serif;
-  font-size: clamp(30px, 3.2vw, 46px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -.055em;
-}
-.nexa-home-intro-copy > p:not(.nexa-eyebrow),
-.nexa-home-intro-mobile > p:not(.nexa-eyebrow) {
-  max-width: 610px;
-  margin: 15px 0 20px;
-  color: #5c5574;
-  font-size: 14px;
-  line-height: 1.65;
-}
-.nexa-primary-action {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 18px;
-  border: 1px solid #5c3bd3;
-  border-radius: 9px;
-  background: #6d4aff;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-}
-.nexa-primary-action:hover { background: #5935dc; }
-.nexa-section-heading { margin-bottom: 18px; }
-.nexa-section-heading > p {
-  margin: 6px 0 0;
-  color: #777486;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.nexa-storefront h1, .nexa-storefront h2, .nexa-storefront h3 {
-  font-family: "Poppins", sans-serif;
-}
-.nexa-storefront .nexa-primary-action:focus-visible { outline: 3px solid rgba(109,74,255,.28); outline-offset: 3px; }
-.nexastore-desktop { background-color: #f6f5f2; }
-.nexastore-mobile { background-color: #f6f5f2; }
-@media (max-width: 767px) {
-  .nexa-home-intro {
-    display: block;
-    padding: 25px 22px;
-    border-radius: 17px;
-  }
-  .nexa-home-intro h1 { font-size: 31px; max-width: 520px; }
-  .nexa-home-intro-mobile > p:not(.nexa-eyebrow) { font-size: 13px; margin: 12px 0 17px; }
-}
-:root[data-theme="dark"] .nexa-home-intro {
-  background: #1a1730;
-  border-color: #37305b;
-  color: #f4f0ff;
-}
-:root[data-theme="dark"] .nexa-home-intro h1 { color: #f4f0ff; }
-:root[data-theme="dark"] .nexa-home-intro-copy > p:not(.nexa-eyebrow),
-:root[data-theme="dark"] .nexa-home-intro-mobile > p:not(.nexa-eyebrow) { color: #c0b9d7; }
+/* Flat burgundy storefront palette. */
+.nexa-storefront{--nexa-accent:#7A263A;--nexa-accent-strong:#641D2F;--nexa-accent-soft:#F4E9EB}
+.nexa-storefront button:focus-visible,.nexa-storefront a:focus-visible,.nexa-storefront input:focus-visible{outline:3px solid rgba(122,38,58,.28);outline-offset:2px}
+.nexastore-desktop,.nexastore-mobile{background:#F6F3F1}
+.nexastore-desktop .nexa-store-header{background:#fff;border-color:#E8E0DD}
+.nexastore-desktop .nexa-store-header input{background:#F6F3F1;border:1px solid #E8E0DD}
+.nexastore-desktop .nexa-store-content{width:100%;max-width:1600px;margin:0 auto;padding:30px 42px 56px}
+.nexastore-mobile .nexa-mobile-header{background:#F6F3F1}
+.nexa-home-intro{display:block;padding:34px 38px;background:#F4E9EB;border:1px solid #E5CDD2;border-radius:20px;color:#2B1720}
+.nexa-home-intro h1{color:#2B1720}.nexa-eyebrow{color:#7A263A}
+.nexa-home-intro-copy>p:not(.nexa-eyebrow),.nexa-home-intro-mobile>p:not(.nexa-eyebrow){color:#6D5960}
+.nexa-primary-action{background:#7A263A;border:1px solid #7A263A;color:#fff;border-radius:9px}.nexa-primary-action:hover{background:#641D2F}
+.nexa-storefront h1,.nexa-storefront h2,.nexa-storefront h3{font-family:"Poppins",sans-serif}
+.nexa-storefront .nexa-app-card{background:#fff;border:1px solid #EAE3E0;border-radius:18px}
+.nexa-storefront .nexa-app-card>button:last-child{background:#F4E9EB;color:#7A263A}
+.nexa-storefront .nexa-app-card>button:last-child:hover{background:#EBD9DD}
+:root[data-theme="dark"] .nexastore-desktop,:root[data-theme="dark"] .nexastore-mobile{background:#171316}
+:root[data-theme="dark"] .nexa-home-intro{background:#2B1B21;border-color:#51303A;color:#F8EFF1}
+:root[data-theme="dark"] .nexa-home-intro h1{color:#F8EFF1}
+:root[data-theme="dark"] .nexa-home-intro-copy>p:not(.nexa-eyebrow),:root[data-theme="dark"] .nexa-home-intro-mobile>p:not(.nexa-eyebrow){color:#D6C1C6}
+@media(max-width:767px){.nexa-home-intro{padding:25px 22px;border-radius:17px}.nexa-home-intro h1{font-size:31px}}
