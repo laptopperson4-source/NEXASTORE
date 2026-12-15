@@ -521,7 +521,7 @@ const categoryIconMap = {
 };
 
 const cardThemes = [
-  { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-violet-700 hover:bg-violet-800' },
+  { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-[#7A263A] hover:bg-[#641D2F]' },
   { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-[#7A263A] hover:bg-[#641D2F]' },
   { grad: 'bg-[#7A263A]', icon: 'text-orange-600', btn: 'bg-orange-600 hover:bg-orange-700' },
   { grad: 'bg-[#7A263A]', icon: 'text-[#7A263A]', btn: 'bg-[#7A263A] hover:bg-[#641D2F]' },
@@ -541,8 +541,8 @@ const pastelCategories = [
   { name: 'Games', icon: Gamepad2, bg: 'bg-blue-100', color: 'text-blue-600' },
   { name: 'Entertainment', icon: Play, bg: 'bg-rose-100', color: 'text-rose-500' },
   { name: 'Finance', icon: DollarSign, bg: 'bg-orange-100', color: 'text-orange-500' },
-  { name: 'Productivity', icon: Zap, bg: 'bg-emerald-100', color: 'text-[#7A263A]' },
-  { name: 'Developer', icon: Code, bg: 'bg-indigo-100', color: 'text-[#7A263A]' },
+  { name: 'Productivity', icon: Zap, bg: 'bg-[#F4E9EB]', color: 'text-[#7A263A]' },
+  { name: 'Developer', icon: Code, bg: 'bg-[#F4E9EB]', color: 'text-[#7A263A]' },
 ];
 
 
@@ -770,7 +770,7 @@ function AppErrorCard({ title, message, reportable = true, onRetry, onDismiss, w
           <div className="flex flex-wrap gap-2 mt-3">
             {onRetry && (
               <button type="button" onClick={onRetry}
-                className="px-3.5 py-2 rounded-xl text-[12.5px] font-bold text-white bg-violet-600 hover:bg-violet-700">
+                className="px-3.5 py-2 rounded-xl text-[12.5px] font-bold text-white bg-[#7A263A] hover:bg-[#7A263A]">
                 Try again
               </button>
             )}
@@ -904,7 +904,7 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
       <div className={`rounded-2xl border p-5 flex items-center gap-4 ${card}`}>
         <div className="relative flex-shrink-0">
           <UserAvatar profile={profile} size={56} rounded="rounded-2xl" className="text-xl" />
-          <label className={`absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shadow-md ${dark ? 'bg-white text-gray-800' : 'bg-violet-600 text-white'}`} title="Upload avatar">
+          <label className={`absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shadow-md ${dark ? 'bg-white text-gray-800' : 'bg-[#7A263A] text-white'}`} title="Upload avatar">
             {avatarBusy ? <Loader2 size={12} className="animate-spin" /> : <Pencil size={12} />}
             <input type="file" accept="image/*" className="hidden" disabled={avatarBusy} onChange={onPickAvatar} />
           </label>
@@ -935,7 +935,7 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
                   } finally {
                     setNameBusy(false);
                   }
-                }} className="px-3 py-1.5 rounded-lg text-[12px] font-bold text-white bg-violet-600 disabled:opacity-50">
+                }} className="px-3 py-1.5 rounded-lg text-[12px] font-bold text-white bg-[#7A263A] disabled:opacity-50">
                   {nameBusy ? 'Saving…' : 'Save'}
                 </button>
                 <button type="button" onClick={() => { setEditingName(false); setNameErr(''); }} className={`px-3 py-1.5 rounded-lg text-[12px] font-semibold ${dark ? 'bg-white/10' : 'bg-gray-100'}`}>Cancel</button>
@@ -994,8 +994,8 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
               <Eye size={18} className="text-[#7A263A]" /> Appearance
             </span>
             <div className="flex rounded-full overflow-hidden border border-gray-200/20 text-[11px] font-bold">
-              <button type="button" onClick={() => onToggleTheme('light')} className={`px-3 py-1 ${!dark ? 'bg-violet-600 text-white' : 'text-slate-400'}`}>Light</button>
-              <button type="button" onClick={() => onToggleTheme('dark')} className={`px-3 py-1 ${dark ? 'bg-violet-600 text-white' : 'text-slate-400'}`}>Dark</button>
+              <button type="button" onClick={() => onToggleTheme('light')} className={`px-3 py-1 ${!dark ? 'bg-[#7A263A] text-white' : 'text-slate-400'}`}>Light</button>
+              <button type="button" onClick={() => onToggleTheme('dark')} className={`px-3 py-1 ${dark ? 'bg-[#7A263A] text-white' : 'text-slate-400'}`}>Dark</button>
             </div>
           </div>
         )}
@@ -1011,7 +1011,7 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
         <div className={`rounded-2xl border p-4 ${card}`}>
           <p className={`font-bold text-[14px] ${text}`}>Contact NexaStore support</p>
           <p className={`text-[12.5px] mt-1 mb-3 ${subtext}`}>Email the support team about an account, app listing or download issue.</p>
-          <a href="mailto:help@nexapulse.pro?subject=NexaStore%20support" className="inline-flex px-4 py-2 rounded-xl bg-violet-600 text-white text-[13px] font-semibold">Email support</a>
+          <a href="mailto:help@nexapulse.pro?subject=NexaStore%20support" className="inline-flex px-4 py-2 rounded-xl bg-[#7A263A] text-white text-[13px] font-semibold">Email support</a>
           <button type="button" onClick={() => setShowSupport(false)} className={`ml-2 px-4 py-2 rounded-xl text-[13px] font-semibold ${dark ? 'bg-white/10 text-white' : 'bg-gray-100 text-gray-700'}`}>Close</button>
         </div>
       )}
@@ -1677,7 +1677,7 @@ function DesktopApp({
       <main className="flex-1 flex flex-col min-w-0">
         <header className={`nexa-store-header sticky top-0 z-20 border-b ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white border-gray-100"}`}>
           <div className="px-8 py-4 flex items-center gap-6">
-            <div className="flex items-center gap-2 shrink-0"><button type="button" onClick={() => setView('discover')} className="px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white">Apps</button><button type="button" onClick={() => setView('games')} className="px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100">Games</button></div>
+            <div className="flex items-center gap-2 shrink-0"><button type="button" onClick={() => setView('discover')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100" : "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white" : "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100"}>Games</button></div>
             <div className="flex-1 max-w-2xl">
               <div className="relative">
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search for apps, games, tools and more..."
@@ -2036,7 +2036,7 @@ function MobileApp({
             )}
           </div>
         </div>
-        <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('discover')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white">Apps</button><button type="button" onClick={() => setView('games')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200">Games</button></div>
+        <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('discover')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200"}>Games</button></div>
       )}
 
 {view === 'home' && (
