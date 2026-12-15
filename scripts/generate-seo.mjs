@@ -126,7 +126,7 @@ async function main() {
     const appRoot = path.join(publicDir, 'app');
     const currentSlugs = new Set(apps.map((app) => slugify(app.name)));
     for (const entry of fs.readdirSync(appRoot, { withFileTypes: true })) {
-      if (entry.isDirectory() && !currentSlugs.has(entry.name)) {
+      if (entry.isDirectory() && entry.name !== 'nexastore' && !currentSlugs.has(entry.name)) {
         fs.rmSync(path.join(appRoot, entry.name), { recursive: true, force: true });
       }
     }
