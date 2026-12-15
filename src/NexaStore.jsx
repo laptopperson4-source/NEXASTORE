@@ -1709,8 +1709,24 @@ function StorefrontHome({
 }) {
   const gameApps = filteredApps.filter((app) => /game/i.test(app.category || ''));
   const featuredApp = filteredApps[0] || null;
-  const FeaturedIcon = categoryIconMap[featuredApp?.category] || Package;
+  const [featuredScreenshot, setFeaturedScreenshot] = useState(null);
   const activeCategories = (categories || []).filter((category) => Number(category.count) > 0).slice(0, 6);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFeaturedScreenshot(null);
+    if (!featuredApp?.id) return () => { cancelled = true; };
+    (async () => {
+      try {
+        const screenshots = await sbSelect('app_screenshots', `app_id=eq.${featuredApp.id}&select=screenshot_url&order=screenshot_index.asc&limit=1`);
+        const imageUrl = screenshots?.find((item) => item.screenshot_url)?.screenshot_url || null;
+        if (!cancelled) setFeaturedScreenshot(imageUrl);
+      } catch {
+        if (!cancelled) setFeaturedScreenshot(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [featuredApp?.id]);
   const muted = dark ? 'text-slate-300' : 'text-[#6D5960]';
   const heading = dark ? 'text-white' : 'text-[#2B1720]';
 
@@ -1719,7 +1735,6 @@ function StorefrontHome({
       <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="nexa-eyebrow">SEARCH THE SHELF</p>
             <h1 className={dark ? 'text-2xl font-bold text-white' : 'text-2xl font-bold text-[#2B1720]'}>Results for “{search.trim()}”</h1>
             <p className={muted + ' text-sm mt-1'}>{loading ? 'Looking through the catalogue…' : filteredApps.length + ' matching listings'}</p>
           </div>
@@ -1749,8 +1764,7 @@ function StorefrontHome({
     <div className="nexa-discovery-home space-y-10 md:space-y-14">
       <section className="grid overflow-hidden rounded-[28px] md:rounded-[32px] bg-[#2B1720] lg:grid-cols-[1.04fr_.96fr]">
         <div className="relative z-10 flex flex-col justify-center px-6 py-9 sm:px-9 md:px-11 md:py-12">
-          <p className="text-[10px] font-extrabold tracking-[.2em] text-[#E7B9C2] mb-4">THE GOOD STUFF, ON ONE SHELF</p>
-          <h1 className="max-w-[600px] text-[34px] sm:text-[42px] lg:text-[48px] leading-[1.08] font-bold tracking-[-.055em] text-[#FFF8F5]">
+          <h1 className="nexa-home-hero-title max-w-[600px] text-[34px] sm:text-[42px] lg:text-[48px] leading-[1.15] font-bold tracking-[-.025em] text-[#FFF8F5]">
             Good apps should feel like a small win.
           </h1>
           <p className="max-w-[510px] mt-4 text-[14px] sm:text-[15px] leading-7 text-[#E4CDD1]">
@@ -1758,25 +1772,24 @@ function StorefrontHome({
           </p>
           <div className="flex flex-wrap gap-3 mt-7">
             <button type="button" onClick={onBrowseApps} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F4E9EB] px-5 py-3 text-[13px] font-bold text-[#641D2F] hover:bg-white">
-              Browse all apps <ChevronRight size={16} />
+              Browse all apps
             </button>
             <button type="button" onClick={onBrowseGames} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 px-5 py-3 text-[13px] font-semibold text-white hover:bg-white/10">
-              <Gamepad2 size={16} /> Find a game
+              Find a game
             </button>
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 mt-7 text-[11px] font-medium text-[#D8BAC1]">
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={13} /> Free to browse</span>
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={13} /> Details before download</span>
-          </div>
+          <p className="mt-7 max-w-[430px] border-l-2 border-[#B97989] pl-3 text-[12px] leading-5 text-[#D8BAC1]">
+            Free to browse. Every listing has room for the details before you download.
+          </p>
         </div>
 
         <div className="relative min-h-[280px] sm:min-h-[320px] bg-[#F4E9EB] px-5 py-7 sm:px-8 sm:py-9 flex items-center justify-center overflow-hidden">
           <div aria-hidden="true" className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#D6A6B1]" />
           <div aria-hidden="true" className="absolute -left-12 -bottom-24 h-56 w-56 rounded-full bg-[#E9C7B5]" />
           <div className="relative z-10 w-full max-w-[440px]">
-            <div className="flex items-center justify-between mb-3 px-1">
-              <span className="text-[10px] font-extrabold tracking-[.16em] text-[#7A263A]">FRESH OFF THE SHELF</span>
-              <span className="text-[11px] font-semibold text-[#8C626C]">NEXASTORE / 01</span>
+            <div className="mb-3 px-1 flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[#8C626C]">A look at what’s listed</span>
+              <span className="text-[11px] font-medium text-[#8C626C]">NexaStore</span>
             </div>
             {loading ? (
               <div className="rounded-[24px] bg-white p-5 shadow-[0_18px_50px_rgba(43,23,32,.12)] space-y-4">
@@ -1787,14 +1800,20 @@ function StorefrontHome({
               </div>
             ) : featuredApp ? (
               <button type="button" onClick={() => onOpenApp(featuredApp)} className="block w-full text-left rounded-[24px] bg-white p-5 sm:p-6 shadow-[0_18px_50px_rgba(43,23,32,.12)] hover:-translate-y-1 transition-transform">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="w-[68px] h-[68px] rounded-[20px] overflow-hidden bg-[#7A263A] flex items-center justify-center shadow-sm">
-                    {featuredApp.logo_url ? <img src={featuredApp.logo_url} alt="" className="w-full h-full object-cover" /> : <FeaturedIcon size={30} className="text-white" />}
-                  </div>
-                  <span className="rounded-full bg-[#F4E9EB] px-3 py-1.5 text-[9px] font-extrabold tracking-[.12em] text-[#7A263A]">RECENTLY LISTED</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="rounded-full bg-[#F4E9EB] px-3 py-1.5 text-[10px] font-bold text-[#7A263A]">{featuredApp.category || 'App listing'}</span>
+                  <span className="text-[10px] font-semibold text-[#8C626C]">Recently added</span>
                 </div>
-                <p className="mt-5 text-[10px] font-bold uppercase tracking-[.15em] text-[#9A7780]">{featuredApp.category || 'FROM THE CATALOGUE'}</p>
-                <h2 className="mt-1 text-[22px] sm:text-[25px] leading-tight font-bold tracking-[-.035em] text-[#2B1720] line-clamp-2">{featuredApp.name}</h2>
+                <div className="mt-4 h-[132px] sm:h-[154px] overflow-hidden rounded-2xl border border-[#F0E8E6] bg-[#F7F0EF] flex items-center justify-center">
+                  {featuredScreenshot ? (
+                    <img src={featuredScreenshot} alt={`${featuredApp.name} app preview`} className="h-full w-full object-cover" />
+                  ) : featuredApp.logo_url ? (
+                    <img src={featuredApp.logo_url} alt={`${featuredApp.name} app icon`} className="h-full w-full object-contain p-6" />
+                  ) : (
+                    <span className="text-5xl font-semibold text-[#7A263A]" style={{ fontFamily: 'Georgia, serif' }}>{(featuredApp.name || 'A').slice(0, 1).toUpperCase()}</span>
+                  )}
+                </div>
+                <h2 className="mt-4 text-[22px] sm:text-[25px] leading-[1.16] font-bold tracking-[-.01em] text-[#2B1720] line-clamp-2">{featuredApp.name}</h2>
                 <p className="mt-2 text-[12px] leading-5 text-[#79666C] line-clamp-2">{featuredApp.tagline || 'Open the listing for details, screenshots and available downloads.'}</p>
                 <div className="mt-5 flex items-center justify-between border-t border-[#F0E8E6] pt-3 text-[11px] font-semibold text-[#7A263A]">
                   <span>Take a closer look</span><ChevronRight size={16} />
@@ -1802,9 +1821,8 @@ function StorefrontHome({
               </button>
             ) : (
               <div className="rounded-[24px] bg-white p-6 shadow-[0_18px_50px_rgba(43,23,32,.12)]">
-                <div className="w-16 h-16 rounded-2xl bg-[#F4E9EB] text-[#7A263A] flex items-center justify-center"><Package size={30} /></div>
-                <p className="mt-5 text-[10px] font-extrabold tracking-[.14em] text-[#9A7780]">THE SHELF IS OPEN</p>
-                <h2 className="mt-1 text-xl font-bold text-[#2B1720]">Room for the next good thing.</h2>
+                <div className="w-16 h-16 rounded-2xl bg-[#F4E9EB] flex items-center justify-center text-[34px] font-semibold text-[#7A263A]" style={{ fontFamily: 'Georgia, serif' }}>N</div>
+                <h2 className="mt-5 text-xl font-bold text-[#2B1720]">Room for the next good thing.</h2>
                 <p className="mt-2 text-sm leading-6 text-[#79666C]">New listings will show up here when they are published.</p>
               </div>
             )}
@@ -1844,20 +1862,19 @@ function StorefrontHome({
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <div>
-              <p className="nexa-eyebrow">PICK YOUR STARTING POINT</p>
               <h2 className={heading + ' text-[22px] sm:text-[25px] font-bold tracking-tight'}>Browse by what you need.</h2>
               <p className={muted + ' text-[13px] mt-1'}>Go straight to the kind of thing you came looking for.</p>
             </div>
             <button type="button" onClick={() => onSelectCategory(null)} className="text-[#7A263A] text-[12px] font-bold">All categories <ChevronRight size={14} className="inline" /></button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-            {activeCategories.map(({ name, icon: Icon, count, color }, index) => {
+            {activeCategories.map(({ name, count }, index) => {
               const surfaces = ['#F4E9EB', '#F6EBDD', '#E8EEF1', '#F4E3DE'];
               return (
                 <button key={name} type="button" onClick={() => onSelectCategory(name)} style={{ backgroundColor: surfaces[index % surfaces.length] }} className="group min-h-[142px] rounded-[20px] border border-black/[0.035] p-4 text-left hover:-translate-y-1 hover:shadow-md transition-all">
-                  <div className="flex items-start justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/80"><Icon size={21} className={color} /></span>
-                    <ChevronRight size={16} className="text-[#8E6872] transition-transform group-hover:translate-x-1" />
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/80 text-[24px] font-semibold text-[#7A263A]" style={{ fontFamily: 'Georgia, serif' }}>{name.slice(0, 1).toUpperCase()}</span>
+                    <span className="text-[10px] font-medium text-[#8E6872]">{String(index + 1).padStart(2, '0')}</span>
                   </div>
                   <p className="mt-5 text-[13px] font-bold text-[#2B1720]">{name}</p>
                   <p className="mt-0.5 text-[11px] text-[#806B70]">{count} {count === 1 ? 'listing' : 'listings'}</p>
@@ -1871,7 +1888,6 @@ function StorefrontHome({
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
           <div>
-            <p className="nexa-eyebrow">NEW AND NOTEWORTHY</p>
             <h2 className={heading + ' text-[22px] sm:text-[25px] font-bold tracking-tight'}>Fresh from the shelf.</h2>
             <p className={muted + ' text-[13px] mt-1'}>The latest listings, without making you dig for them.</p>
           </div>
@@ -1897,7 +1913,7 @@ function StorefrontHome({
         <section className="rounded-[26px] border border-[#D8E1E5] bg-[#EAF0F2] p-5 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <div>
-              <p className="text-[10px] font-extrabold tracking-[.18em] text-[#536C79] mb-2">WHEN WORK CAN WAIT</p>
+              <p className="text-[10px] font-extrabold tracking-[.18em] text-[#536C79] mb-2"></p>
               <h2 className="text-[22px] sm:text-[25px] font-bold tracking-tight text-[#233640]">Save a little room for play.</h2>
               <p className="mt-1 text-[13px] text-[#647780]">Games have their own shelf, too.</p>
             </div>
@@ -1912,7 +1928,7 @@ function StorefrontHome({
       ) : (
         <section className={dark ? 'rounded-[26px] border border-white/10 bg-white/[0.04] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4' : 'rounded-[26px] border border-[#E8DAD8] bg-[#F4E9EB] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4'}>
           <div className="max-w-xl">
-            <p className="text-[10px] font-extrabold tracking-[.18em] text-[#7A263A] mb-2">OFF THE CLOCK</p>
+            <p className="text-[10px] font-extrabold tracking-[.18em] text-[#7A263A] mb-2"></p>
             <h2 className={heading + ' text-xl sm:text-2xl font-bold tracking-tight'}>There is more to a screen than work.</h2>
             <p className={muted + ' mt-2 text-sm leading-6'}>The Games shelf is ready for its next release. Take a look around.</p>
           </div>
@@ -1920,22 +1936,10 @@ function StorefrontHome({
         </section>
       )}
 
-      <section className={dark ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3 sm:grid-cols-3'}>
-        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] p-5' : 'rounded-2xl border border-[#E8DAD8] bg-white p-5'}>
-          <Search size={19} className="text-[#7A263A]" />
-          <h3 className={heading + ' mt-3 text-[13px] font-bold'}>Know what you want?</h3>
-          <p className={muted + ' mt-1 text-[12px] leading-5'}>Search by app name, category or the job you need to get done.</p>
-        </div>
-        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] p-5' : 'rounded-2xl border border-[#E8DAD8] bg-white p-5'}>
-          <Eye size={19} className="text-[#7A263A]" />
-          <h3 className={heading + ' mt-3 text-[13px] font-bold'}>Take a proper look.</h3>
-          <p className={muted + ' mt-1 text-[12px] leading-5'}>Open a listing for its description, screenshots and release information.</p>
-        </div>
-        <div className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] p-5' : 'rounded-2xl border border-[#E8DAD8] bg-white p-5'}>
-          <Download size={19} className="text-[#7A263A]" />
-          <h3 className={heading + ' mt-3 text-[13px] font-bold'}>Install when ready.</h3>
-          <p className={muted + ' mt-1 text-[12px] leading-5'}>Download an available release directly from its listing.</p>
-        </div>
+      <section className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 sm:px-7' : 'rounded-2xl border border-[#E8DAD8] bg-white px-5 py-4 sm:px-7'}>
+        <p className={muted + ' text-[13px] leading-6'}>
+          A good find is simple: search the shelf, open a listing to see what it does, then download the release when it fits.
+        </p>
       </section>
     </div>
   );
