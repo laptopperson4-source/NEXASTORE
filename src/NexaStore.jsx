@@ -540,7 +540,7 @@ function avatarInitial(profile) {
 function UserAvatar({ profile, size = 32, className = '', rounded = 'rounded-full', textClass = '' }) {
   const url = resolveAvatarUrl(profile);
   const style = typeof size === 'number' ? { width: size, height: size } : undefined;
-  const base = `overflow-hidden flex items-center justify-center shrink-0 bg-gradient-to-br from-violet-500 to-indigo-600 text-white font-bold ${rounded} ${className}`;
+  const base = `overflow-hidden flex items-center justify-center shrink-0 bg-[#6d4aff] text-white font-bold ${rounded} ${className}`;
   if (url) {
     return (
       <div className={base} style={style}>
@@ -597,9 +597,9 @@ async function enrichAppsWithDevelopers(apps) {
   } catch { return apps; }
 }
 /**
- * Hero "windmill" carousel — the ONLY place ads appear in NexaStore.
- * Organic store banners + optional sponsored slides (image + link).
- * Third-party networks can later plug in via type: 'adsense' once you have a publisher id.
+ * Storefront catalogue helpers.
+ *  
+ *  
  */
 const _logoGradientCache = new Map();
 
@@ -751,7 +751,7 @@ const smallIconThemes = [
   'bg-gradient-to-br from-orange-400 to-amber-500',
   'bg-gradient-to-br from-emerald-400 to-teal-600',
   'bg-gradient-to-br from-pink-400 to-fuchsia-600',
-  'bg-gradient-to-br from-blue-400 to-indigo-600',
+  'bg-[#6d4aff]',
 ];
 
 const pastelCategories = [
@@ -882,7 +882,7 @@ function AuthModal({ onClose, onAuth, dark = false }) {
           {error && <p className="text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 text-[13px] font-medium leading-snug">{error}</p>}
           {info && <p className="text-emerald-600 text-[13px] font-medium">{info}</p>}
 
-          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-blue-600 to-violet-600 text-white py-2.5 rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50 text-[14px]">
+          <button type="submit" disabled={loading} className="w-full bg-[#6d4aff] text-white py-2.5 rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50 text-[14px]">
             {loading ? 'Please wait…' : (mode === 'forgot' ? 'Send reset link' : (isSignUp ? 'Sign Up' : 'Sign In'))}
           </button>
         </form>
@@ -968,7 +968,7 @@ function AppErrorCard({ title, message, reportable = true, onRetry, onDismiss, w
   const text = dark ? 'text-white' : 'text-gray-900';
   const sub = dark ? 'text-slate-400' : 'text-gray-500';
   return (
-    <div className={`rounded-2xl border shadow-lg p-4 ${bg}`} style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className={`rounded-2xl border shadow-lg p-4 ${bg}`} style={{ fontFamily: "'DM Sans', sans-serif" }}>
       <div className="flex items-start gap-3">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${dark ? 'bg-amber-500/15' : 'bg-amber-50'}`}>
           <AlertCircle size={20} className="text-amber-500" />
@@ -1103,12 +1103,12 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
     return (
       <div className={`${bg} max-w-2xl mx-auto px-1 py-6`}>
         <div className={`rounded-2xl border p-6 text-center ${card}`}>
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center mx-auto mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#6d4aff] flex items-center justify-center mx-auto mb-4">
             <User size={26} className="text-white" />
           </div>
           <p className={`font-bold text-[16px] ${text} mb-1`}>Your profile</p>
           <p className={`text-[13px] ${subtext} mb-5`}>Sign in to manage your account and downloads.</p>
-          <button onClick={onOpenAuth} className="bg-gradient-to-r from-blue-600 to-violet-600 text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">
+          <button onClick={onOpenAuth} className="bg-[#6d4aff] text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">
             Sign in
           </button>
         </div>
@@ -1253,7 +1253,7 @@ function ToastStack({ toasts, onDismiss }) {
           <div
             key={t.id}
             className={`pointer-events-auto rounded-2xl px-4 py-3 flex items-start gap-2.5 text-[13.5px] font-medium ${shell}`}
-            style={{ fontFamily: "'Inter', sans-serif" }}
+            style={{ fontFamily: "'DM Sans', sans-serif" }}
           >
             {isErr && <AlertCircle size={18} className="flex-shrink-0 mt-0.5 text-amber-500" />}
             {isOk && <CheckCircle2 size={18} className="flex-shrink-0 mt-0.5" />}
@@ -1439,7 +1439,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
   const divider = dark ? 'bg-white/10' : 'bg-gray-200';
 
   return (
-    <div className={`fixed inset-0 z-50 overflow-auto ${bg}`} style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className={`fixed inset-0 z-50 overflow-auto ${bg}`} style={{ fontFamily: "'DM Sans', sans-serif" }}>
       <div className={`sticky top-0 ${bg} border-b ${border} px-4 py-3 flex items-center gap-3 z-10`}>
         <button onClick={onClose} className={`p-2 -ml-2 rounded-lg ${dark ? 'hover:bg-white/10' : 'hover:bg-gray-100'} ${text}`}>
           <ArrowLeft size={20} />
@@ -1502,7 +1502,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
             className={`relative flex-1 overflow-hidden text-white py-3 rounded-xl font-bold text-[14px] flex items-center justify-center gap-2 hover:opacity-90 transition-opacity ${
               (parseFloat(app.price) || 0) > 0 && !owned
                 ? 'bg-gradient-to-r from-emerald-500 to-teal-600'
-                : 'bg-gradient-to-r from-blue-600 to-violet-600'
+                : 'bg-[#6d4aff]'
             }`}>
             {isInstalling && <div className="absolute inset-y-0 left-0 bg-white/20 transition-all duration-150" style={{ width: `${installPct}%` }} />}
             <span className="relative flex items-center gap-2">
@@ -1576,7 +1576,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
               <textarea value={myReviewText} onChange={(e) => setMyReviewText(e.target.value)} placeholder="Share your thoughts (optional)"
                 className={`w-full px-3 py-2 rounded-xl text-[13px] h-16 resize-none mb-2.5 focus:outline-none ${dark ? 'bg-white/10 text-white placeholder-slate-500' : 'bg-white border border-gray-200 text-gray-800'}`} />
               {reviewError && <p className="text-red-500 text-[12px] mb-2">{reviewError}</p>}
-              <button onClick={handleSubmitReview} disabled={submittingReview} className="bg-gradient-to-r from-blue-600 to-violet-600 text-white px-4 py-2 rounded-xl font-semibold text-[13px] disabled:opacity-50">
+              <button onClick={handleSubmitReview} disabled={submittingReview} className="bg-[#6d4aff] text-white px-4 py-2 rounded-xl font-semibold text-[13px] disabled:opacity-50">
                 {submittingReview ? (myExistingReview ? 'Saving…' : 'Posting…') : (myExistingReview ? 'Save changes' : 'Post review')}
               </button>
             </div>
@@ -1593,7 +1593,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
             {reviews.map((r) => (
               <div key={r.id} className={`pb-4 border-b ${border}`}>
                 <div className="flex items-center gap-2.5 mb-1.5">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[#6d4aff] flex items-center justify-center flex-shrink-0">
                     <User size={14} className="text-white" strokeWidth={2.3} />
                   </div>
                   <div className="flex-1">
@@ -1713,7 +1713,7 @@ function StarRating({ value }) {
 function EmptyLibraryState({ view, session, onOpenAuth, dark }) {
   const map = { installed:{icon:CheckSquare,title:'Nothing installed yet',body:'Apps you install from NexaStore will appear here.'}, downloads:{icon:Download,title:'No downloads yet',body:'Your download history will show up here.'}, wishlist:{icon:Heart,title:'Your wishlist is empty',body:'Save apps you want to try later.'}, library:{icon:Package,title:'Nothing here yet',body:''} };
   const copy=map[view]||map.library, Icon=copy.icon;
-  return <div className="flex flex-col items-center justify-center py-16 px-4 text-center"><div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${dark?'bg-white/10':'bg-gray-100'}`}><Icon size={28} className={dark?'text-slate-400':'text-gray-400'} strokeWidth={2}/></div><p className={`font-bold mb-1 ${dark?'text-white':'text-gray-900'}`}>{copy.title}</p><p className={`text-[13px] max-w-xs ${dark?'text-slate-400':'text-gray-400'}`}>{copy.body}</p>{!session&&<button onClick={onOpenAuth} className="mt-5 bg-gradient-to-r from-blue-600 to-violet-600 text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">Sign in</button>}</div>;
+  return <div className="flex flex-col items-center justify-center py-16 px-4 text-center"><div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${dark?'bg-white/10':'bg-gray-100'}`}><Icon size={28} className={dark?'text-slate-400':'text-gray-400'} strokeWidth={2}/></div><p className={`font-bold mb-1 ${dark?'text-white':'text-gray-900'}`}>{copy.title}</p><p className={`text-[13px] max-w-xs ${dark?'text-slate-400':'text-gray-400'}`}>{copy.body}</p>{!session&&<button onClick={onOpenAuth} className="mt-5 bg-[#6d4aff] text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">Sign in</button>}</div>;
 }
 /* ============================================
    DESKTOP — light theme (md and up)
@@ -1743,7 +1743,7 @@ function DesktopSidebar({ view, setView }) {
       <nav className="flex-1 px-4 space-y-1 overflow-auto">
         {navItems.map(({ id, label, icon: Icon, badge }) => (
           <button key={id} onClick={() => setView(id)}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all ${view === id ? 'bg-gradient-to-r from-blue-500 to-violet-600 text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all ${view === id ? 'bg-[#6d4aff] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
             <span className="flex items-center gap-3 text-[15px]">
               <Icon size={19} strokeWidth={2.2} />
               {label}
@@ -1755,7 +1755,7 @@ function DesktopSidebar({ view, setView }) {
           <p className="text-[11px] font-bold text-gray-400 px-4 mb-2 tracking-wider">LIBRARY</p>
           {libraryItems.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setView(id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-[15px] ${view === id ? 'bg-gradient-to-r from-blue-500 to-violet-600 text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-[15px] ${view === id ? 'bg-[#6d4aff] text-white font-semibold shadow-[0_4px_14px_rgba(99,102,241,0.35)]' : 'text-gray-600 hover:bg-gray-50 font-medium'}`}>
               <Icon size={19} strokeWidth={2.2} />
               {label}
             </button>
@@ -2514,7 +2514,7 @@ function MobileApp({
                       {app.logo_url ? (
                         <img src={app.logo_url} alt="" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex-shrink-0" />
+                        <div className="w-12 h-12 rounded-xl bg-[#6d4aff] flex-shrink-0" />
                       )}
                       <div className="min-w-0 flex-1">
                         <p className={`font-bold text-[14px] truncate ${hx}`}>{app.name}</p>
@@ -3016,7 +3016,7 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
   const isLast = step === steps.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[320] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="fixed inset-0 z-[320] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" style={{ fontFamily: "'DM Sans', sans-serif" }}>
       <div className={`w-full max-w-md rounded-3xl shadow-2xl overflow-hidden ${dark ? 'bg-[#121a2e] border border-white/10' : 'bg-white border border-gray-200'}`}>
         <div className="px-5 pt-5 pb-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-violet-500">Getting started · {step + 1}/{steps.length}</p>
