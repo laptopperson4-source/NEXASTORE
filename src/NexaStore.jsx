@@ -6776,7 +6776,7 @@ function MobileApp({
                   <MoreVertical size={22} />
                 </button>
                 {showProfileMenu && (
-                  <div className={`absolute right-0 mt-1 w-56 rounded-2xl shadow-xl p-2 border z-40 ${dark ? "bg-[#151d33] border-white/10" : "bg-white border-gray-100"}`}
+                  <div className={`absolute right-0 mt-1 w-56 rounded-2xl shadow-xl p-2 border z-40 ${dark ? "bg-[#151d33] border-white/10" : "bg-white border-gray-100"}`}>
                     {session && profile ? (
                       <>
                         <p className="text-[11px] text-gray-500 px-2 py-1.5 truncate">{profile.email}</p>
