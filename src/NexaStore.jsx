@@ -6510,11 +6510,11 @@ function MobileBottomNav({ view, setView, dark = false }) {
 }
 
 function MobileApp({
+  view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenDeveloper, onOpenApp, onOpenAdmin, installState, isOwned, wallet, onConnectWallet, onDisconnectWallet, onOpenTutorials, onOpenTutorial, onProfileUpdated, dark = false, setTheme }) {
   const hx = dark ? 'text-slate-100' : 'text-gray-900';
   const sx = dark ? 'text-slate-400' : 'text-gray-500';
   const cardx = dark ? 'bg-white/[0.07] border border-white/10' : 'bg-white';
   const chipx = dark ? 'bg-white/10 text-slate-200' : 'bg-white';
- view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenDeveloper, onOpenApp, onOpenAdmin, installState, isOwned, wallet, onConnectWallet, onDisconnectWallet, onOpenTutorials, onOpenTutorial, onProfileUpdated, dark = false, setTheme }) {
   const [chartTab, setChartTab] = useState('Apps');
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
