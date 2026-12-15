@@ -49,8 +49,8 @@ function themeTokens(dark) {
   if (dark) {
     return {
       dark: true,
-      pageBg: 'bg-gradient-to-b from-[#0c1222] via-[#101828] to-[#0a101c]',
-      pageBgStyle: { backgroundImage: 'radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99,102,241,0.12), transparent 55%), linear-gradient(180deg, #0c1222 0%, #101828 45%, #0a101c 100%)' },
+      pageBg: 'bg-[#0c1222]',
+      pageBgStyle: { background: '#0c1222' },
       shell: 'bg-[#101828]/90',
       text: 'text-slate-100',
       subtext: 'text-slate-400',
@@ -739,18 +739,18 @@ const categoryIconMap = {
 };
 
 const cardThemes = [
-  { grad: 'from-violet-400 to-purple-600', icon: 'text-violet-600', btn: 'bg-violet-700 hover:bg-violet-800' },
-  { grad: 'from-blue-400 to-indigo-600', icon: 'text-indigo-600', btn: 'bg-indigo-700 hover:bg-indigo-800' },
-  { grad: 'from-orange-400 to-red-500', icon: 'text-orange-600', btn: 'bg-orange-600 hover:bg-orange-700' },
-  { grad: 'from-emerald-400 to-teal-600', icon: 'text-emerald-600', btn: 'bg-emerald-700 hover:bg-emerald-800' },
-  { grad: 'from-pink-400 to-fuchsia-600', icon: 'text-fuchsia-600', btn: 'bg-fuchsia-700 hover:bg-fuchsia-800' },
+  { grad: 'bg-[#6d4aff]', icon: 'text-violet-600', btn: 'bg-violet-700 hover:bg-violet-800' },
+  { grad: 'bg-[#6d4aff]', icon: 'text-indigo-600', btn: 'bg-indigo-700 hover:bg-indigo-800' },
+  { grad: 'bg-[#6d4aff]', icon: 'text-orange-600', btn: 'bg-orange-600 hover:bg-orange-700' },
+  { grad: 'bg-[#6d4aff]', icon: 'text-emerald-600', btn: 'bg-emerald-700 hover:bg-emerald-800' },
+  { grad: 'bg-[#6d4aff]', icon: 'text-fuchsia-600', btn: 'bg-fuchsia-700 hover:bg-fuchsia-800' },
 ];
 
 const smallIconThemes = [
-  'bg-gradient-to-br from-violet-400 to-purple-600',
-  'bg-gradient-to-br from-orange-400 to-amber-500',
-  'bg-gradient-to-br from-emerald-400 to-teal-600',
-  'bg-gradient-to-br from-pink-400 to-fuchsia-600',
+  'bg-[#6d4aff]',
+  'bg-[#6d4aff]',
+  'bg-[#6d4aff]',
+  'bg-[#6d4aff]',
   'bg-[#6d4aff]',
 ];
 
@@ -1453,7 +1453,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
             {app.logo_url ? (
               <img src={app.logo_url} alt={app.name} className="w-full h-full object-cover" />
             ) : (
-              <div className={`w-full h-full bg-gradient-to-br ${theme.grad} flex items-center justify-center`}>
+              <div className={`w-full h-full bg-[#6d4aff] flex items-center justify-center`}>
                 <Icon size={36} className="text-white" strokeWidth={2} />
               </div>
             )}
@@ -1501,7 +1501,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
           <button onClick={() => !isInstalling && onInstall(app)} disabled={isInstalling}
             className={`relative flex-1 overflow-hidden text-white py-3 rounded-xl font-bold text-[14px] flex items-center justify-center gap-2 hover:opacity-90 transition-opacity ${
               (parseFloat(app.price) || 0) > 0 && !owned
-                ? 'bg-gradient-to-r from-emerald-500 to-teal-600'
+                ? 'bg-[#6d4aff]'
                 : 'bg-[#6d4aff]'
             }`}>
             {isInstalling && <div className="absolute inset-y-0 left-0 bg-white/20 transition-all duration-150" style={{ width: `${installPct}%` }} />}
@@ -1640,7 +1640,7 @@ function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
     <div className="nexa-app-card flex flex-col items-stretch group">
       <button type="button" onClick={() => onOpen(app)} className="text-left flex flex-col items-stretch">
         {/* Square logo — Play Store style */}
-        <div className={`w-full aspect-square max-w-[120px] mx-auto rounded-[22%] overflow-hidden shadow-sm bg-gradient-to-br ${fallbackTheme.grad} flex items-center justify-center`}>
+        <div className={`w-full aspect-square max-w-[120px] mx-auto rounded-[22%] overflow-hidden shadow-sm bg-[#6d4aff] flex items-center justify-center`}>
           {app.logo_url ? (
             <img src={app.logo_url} alt={app.name} className="w-full h-full object-cover" />
           ) : (
@@ -1831,7 +1831,7 @@ function DesktopApp({
   const hx = dark ? 'text-slate-100' : 'text-gray-900';
   const sx = dark ? 'text-slate-400' : 'text-gray-500';
   const pageBg = dark
-    ? { backgroundImage: 'radial-gradient(ellipse 80% 40% at 50% -15%, rgba(99,102,241,0.12), transparent 50%), linear-gradient(180deg, #0c1222 0%, #101828 50%, #0a101c 100%)' }
+    ? { background: '#0c1222' }
     : { background: '#f8f9fa' };
   const shell = dark ? 'bg-[#0e1526]/95 border-white/10' : 'bg-white border-gray-200';
   const cardx = dark ? 'bg-white/[0.06] border border-white/10' : 'bg-white border border-gray-100';
@@ -2250,7 +2250,7 @@ function MobileApp({
             </button>
             {session && profile ? (
               <button type="button" onClick={() => setView('profile')} className="rounded-full shrink-0 focus:outline-none">
-                <UserAvatar profile={profile} size={32} className="bg-gradient-to-br from-emerald-500 to-teal-600" />
+                <UserAvatar profile={profile} size={32} className="bg-[#6d4aff]" />
               </button>
             ) : (
               <button type="button" onClick={onOpenAuth} className="text-[12px] font-bold text-emerald-700 px-2.5 py-1 rounded-full bg-emerald-50 shrink-0">
@@ -2453,10 +2453,10 @@ function MobileApp({
             <div className="flex flex-col items-center mt-2">
               {session && profile ? (
                 <div className="shadow-lg ring-4 ring-white rounded-full">
-                  <UserAvatar profile={profile} size={112} className="bg-gradient-to-br from-emerald-500 to-teal-600 text-3xl" />
+                  <UserAvatar profile={profile} size={112} className="bg-[#6d4aff] text-3xl" />
                 </div>
               ) : (
-                <div className="w-28 h-28 rounded-full overflow-hidden shadow-lg ring-4 ring-white bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white">
+                <div className="w-28 h-28 rounded-full overflow-hidden shadow-lg ring-4 ring-white bg-[#6d4aff] flex items-center justify-center text-white">
                   <User size={40} strokeWidth={1.8} />
                 </div>
               )}
