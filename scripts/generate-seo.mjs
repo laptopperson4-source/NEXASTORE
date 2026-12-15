@@ -77,7 +77,7 @@ function pageShell({ title, description, canonical, body, jsonLd }) {
 }
 
 async function fetchApps() {
-  const url = `${SUPABASE_URL}/rest/v1/apps?status=eq.approved&select=id,name,tagline,description,category,price,logo_url,dev_id,created_at&order=created_at.desc&limit=100`;
+  const url = `${SUPABASE_URL}/rest/v1/apps?status=eq.approved&or=(price.is.null,price.lte.0)&select=id,name,tagline,description,category,price,logo_url,dev_id,created_at&order=created_at.desc&limit=100`;
   const res = await fetch(url, {
     headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
   });
@@ -152,7 +152,7 @@ async function main() {
       ${app.logo_url ? `<img class="logo" src="${escapeHtml(app.logo_url)}" alt="" />` : `<div class="logo"></div>`}
       <div>
         <h1>${escapeHtml(app.name)}</h1>
-        <p class="muted">by ${escapeHtml(studio)}${price > 0 ? ` · ${price.toFixed(2)} USDT` : ' · Free'}</p>
+        <p class="muted">by ${escapeHtml(studio)}' · Free'</p>
       </div>
     </div>
     <div class="card">
@@ -181,7 +181,7 @@ async function main() {
   const studioBody = `
     <p class="muted"><a href="/">NexaStore</a></p>
     <h1>NexaPulse Studios</h1>
-    <p class="muted">Apps from NexaPulse Studios on NexaStore. Buy with USDT on Polygon.</p>
+    <p class="muted">Apps from NexaPulse Studios on NexaStore.</p>
     ${studioApps
       .map((app) => {
         const slug = slugify(app.name);
@@ -200,7 +200,7 @@ async function main() {
     path.join(publicDir, 'studio', 'nexapulse', 'index.html'),
     pageShell({
       title: 'NexaPulse Studios · NexaStore',
-      description: 'Apps by NexaPulse Studios on NexaStore — tools and utilities, USDT on Polygon.',
+      description: 'Apps by NexaPulse Studios on NexaStore — tools and utilities.',
       canonical: `${SITE}/studio/nexapulse/`,
       body: studioBody,
       jsonLd: JSON.stringify({
@@ -217,7 +217,6 @@ async function main() {
   const staticPaths = [
     { path: '/', priority: '1.0', changefreq: 'daily' },
     { path: '/about/', priority: '0.95', changefreq: 'monthly' },
-    { path: '/payments/', priority: '0.95', changefreq: 'monthly' },
     { path: '/terms/', priority: '0.75', changefreq: 'yearly' },
     { path: '/privacy/', priority: '0.75', changefreq: 'yearly' },
     { path: '/contact/', priority: '0.85', changefreq: 'monthly' },
