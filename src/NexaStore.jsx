@@ -5954,7 +5954,7 @@ function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
       : <><Lock size={11} /> {price.toFixed(2)}</>;
 
   return (
-    <div className="flex flex-col items-stretch group">
+    <div className="nexa-app-card flex flex-col items-stretch group">
       <button type="button" onClick={() => onOpen(app)} className="text-left flex flex-col items-stretch">
         {/* Square logo — Play Store style */}
         <div className={`w-full aspect-square max-w-[120px] mx-auto rounded-[22%] overflow-hidden shadow-sm bg-gradient-to-br ${fallbackTheme.grad} flex items-center justify-center`}>
@@ -6077,7 +6077,7 @@ function DesktopSidebar({ view, setView }) {
   ];
 
   return (
-    <aside className="w-[272px] bg-white border-r border-gray-100 h-screen sticky top-0 flex flex-col">
+    <aside className="nexa-store-sidebar w-[272px] bg-white border-r border-gray-100 h-screen sticky top-0 flex flex-col">
       <div className="px-6 pt-6 pb-5 flex items-center gap-2.5">
         <NexaLogo size={38} />
         <span className="text-[19px] font-extrabold text-gray-900 tracking-tight">NexaStore</span>
@@ -6113,7 +6113,7 @@ function DesktopSidebar({ view, setView }) {
 function DesktopRightSidebar({ topApps, latestApps, onOpenConsole }) {
   const [activeTab, setActiveTab] = useState('Apps');
   return (
-    <aside className="hidden lg:flex flex-col w-[320px] bg-white border-l border-gray-100 p-6 gap-7 h-screen overflow-auto sticky top-0">
+    <aside className="nexa-store-right-rail hidden lg:flex flex-col w-[320px] bg-white border-l border-gray-100 p-6 gap-7 h-screen overflow-auto sticky top-0">
       <div>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-[17px] font-extrabold text-gray-900">Top Charts</h3>
@@ -6234,10 +6234,10 @@ function DesktopApp({
   }, [view, session, profile?.id, filteredApps]);
 
   return (
-    <div className={`hidden md:flex min-h-screen w-full ${dark ? "text-slate-100" : "text-gray-900"}`} style={pageBg}>
+    <div className={`nexa-storefront nexastore-desktop hidden md:flex min-h-screen w-full ${dark ? "text-slate-100" : "text-gray-900"}`} style={pageBg}>
       <DesktopSidebar view={view} setView={setView} />
       <main className="flex-1 flex flex-col min-w-0">
-        <header className={`sticky top-0 z-20 border-b ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white border-gray-100"}`}>
+        <header className={`nexa-store-header sticky top-0 z-20 border-b ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white border-gray-100"}`}>
           <div className="px-8 py-4 flex items-center gap-6">
             <div className="flex-1 max-w-2xl">
               <div className="relative">
@@ -6285,7 +6285,7 @@ function DesktopApp({
         </header>
 
         <div className="flex-1 overflow-auto flex">
-          <div className="flex-1 px-8 py-6">
+          <div className="nexa-store-content flex-1 px-8 py-6">
             {view === 'home' && (
               <>
                 <div className="mb-9">
@@ -6491,7 +6491,7 @@ function MobileBottomNav({ view, setView, dark = false }) {
   const libraryDetailViews = ['myapps', 'installed', 'downloads', 'wishlist'];
   const activeTab = libraryDetailViews.includes(view) ? 'library' : view;
   return (
-    <nav className={`fixed bottom-0 inset-x-0 z-30 md:hidden backdrop-blur-md border-t ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white/95 border-gray-200"}`}>
+    <nav className={`nexa-mobile-nav fixed bottom-0 inset-x-0 z-30 md:hidden backdrop-blur-md border-t ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white/95 border-gray-200"}`}>
       <div className="flex items-stretch max-w-lg mx-auto">
         {tabs.map(({ id, label, icon: Icon }) => {
           const on = activeTab === id;
@@ -6581,9 +6581,9 @@ function MobileApp({
   }, [view, session, profile?.id, filteredApps]);
 
   return (
-    <div className={`md:hidden min-h-screen w-full pb-24 ${dark ? "text-slate-100" : "text-gray-900"}`} style={dark ? { backgroundImage: "radial-gradient(ellipse 90% 40% at 50% -10%, rgba(99,102,241,0.14), transparent 50%), linear-gradient(180deg, #0c1222 0%, #101828 40%, #0a101c 100%)" } : { background: "#f8f9fa" }}>
+    <div className={`nexa-storefront nexastore-mobile md:hidden min-h-screen w-full pb-24 ${dark ? "text-slate-100" : "text-gray-900"}`} style={dark ? { backgroundImage: "radial-gradient(ellipse 90% 40% at 50% -10%, rgba(99,102,241,0.14), transparent 50%), linear-gradient(180deg, #0c1222 0%, #101828 40%, #0a101c 100%)" } : { background: "#f8f9fa" }}>
       {view !== 'profile' && (
-        <div className={`sticky top-0 z-20 px-3 pt-3 pb-2 backdrop-blur-md ${dark ? "bg-[#0c1222]/90" : "bg-[#f8f9fa]/95"}`}>
+        <div className={`nexa-mobile-header sticky top-0 z-20 px-3 pt-3 pb-2 backdrop-blur-md ${dark ? "bg-[#0c1222]/90" : "bg-[#f8f9fa]/95"}`}>
           <div className={`flex items-center gap-2 rounded-full shadow-sm border px-3 py-2 ${dark ? "bg-white/5 border-white/10" : "bg-white border-gray-200"}`}>
             <NexaLogo size={26} />
             <input
