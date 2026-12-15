@@ -4524,7 +4524,7 @@ function DevConsole({ session, profile, onClose, onPublished, dark, showToast, o
 
   if (!hasDevAccount) {
     return (
-      <div className={`fixed inset-0 z-50 overflow-auto ${bg}`} style={{ fontFamily: "'Inter', sans-serif" }}>
+      <div className={`nexa-app-detail fixed inset-0 z-50 overflow-auto ${bg}`} style={{ fontFamily: "'Inter', sans-serif" }}>
         <div className={`sticky top-0 ${bg} border-b ${border} px-4 py-3 flex items-center gap-3 z-10`}>
           <button onClick={onClose} className={`p-2 -ml-2 rounded-lg ${dark ? 'hover:bg-white/10' : 'hover:bg-gray-100'} ${text}`}>
             <ArrowLeft size={20} />
@@ -5433,7 +5433,7 @@ function AdminDashboard({ session, profile, onClose, dark, showToast }) {
         <p className={`font-bold text-[15px] ${text}`}>Admin Dashboard</p>
       </div>
 
-      <div className="max-w-3xl mx-auto px-4 md:px-8 py-6">
+      <div className="nexa-app-detail-content max-w-3xl mx-auto px-4 md:px-8 py-6">
         {error && (
           <div className="mb-4 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-[12.5px] text-amber-900 leading-snug">
             <p className="font-semibold">{error}</p>
@@ -6110,7 +6110,7 @@ function DesktopSidebar({ view, setView }) {
   );
 }
 
-function DesktopRightSidebar({ topApps, latestApps, onOpenConsole }) {
+function DesktopRightSidebar({ topApps, latestApps, onOpenApp, onOpenConsole }) {
   const [activeTab, setActiveTab] = useState('Apps');
   return (
     <aside className="nexa-store-right-rail hidden lg:flex flex-col w-[320px] bg-white border-l border-gray-100 p-6 gap-7 h-screen overflow-auto sticky top-0">
@@ -6457,7 +6457,7 @@ function DesktopApp({
             {!loading && filteredApps.length === 0 && !libraryViews.includes(view) && view !== 'profile' && <p className="text-center py-16 text-gray-400 text-sm">No apps found</p>}
           </div>
 
-          <DesktopRightSidebar topApps={filteredApps} latestApps={filteredApps} onOpenConsole={onOpenDeveloper} />
+          <DesktopRightSidebar topApps={filteredApps} latestApps={filteredApps} onOpenApp={onOpenApp} onOpenConsole={onOpenDeveloper} />
         </div>
       </main>
     </div>
@@ -6467,14 +6467,14 @@ function DesktopApp({
 /* ============================================
    MOBILE — dark theme (below md)
    ============================================ */
-function MobileCategoryChip({ name, icon: Icon, count, bg, color }) {
+function MobileCategoryChip({ name, icon: Icon, count, bg, color, dark = false }) {
   return (
     <button className="flex flex-col items-center gap-2 py-2">
       <div className={`w-14 h-14 rounded-2xl ${bg} flex items-center justify-center`}>
         <Icon size={22} className={color} strokeWidth={2.2} />
       </div>
       <div className="text-center">
-        <p className="font-bold text-[12.5px] text-white leading-tight">{name}</p>
+        <p className={`font-bold text-[12.5px] leading-tight ${dark ? "text-white" : "text-gray-800"}`}>{name}</p>
         <p className="text-[11px] text-slate-400">{count} apps</p>
       </div>
     </button>
@@ -6635,7 +6635,7 @@ function MobileApp({
             <div className="grid grid-cols-3 gap-1">
               {categories.map((cat) => (
                 <button key={cat.name} onClick={() => { setSelectedCategory(cat.name); setView('categories'); }}>
-                  <MobileCategoryChip {...cat} />
+                  <MobileCategoryChip {...cat} dark={dark} />
                 </button>
               ))}
             </div>
