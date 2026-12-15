@@ -457,162 +457,6 @@ function showDownloadNotification(title, body, tag) {
   }
 }
 
-function getVisitorId() {
-  try {
-    let id = localStorage.getItem('nexastore_vid');
-    if (!id || id === 'anon') {
-      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-        id = 'v_' + crypto.randomUUID().replace(/-/g, '');
-      } else {
-        id = 'v_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      }
-      localStorage.setItem('nexastore_vid', id);
-    }
-    return id;
-  } catch {
-    return 'anon';
-  }
-}
-
-/** Attach this browser's permanent visitor id to the logged-in profile (best-effort). */
-async function linkVisitorIdToProfile(profile, token) {
-  if (!profile?.id || !token) return profile;
-  const vid = getVisitorId();
-  if (!vid || vid === 'anon') return { ...profile, browser_id: profile.browser_id || vid };
-  try {
-    await sbUpdate('profiles', { browser_id: vid }, { id: profile.id }, token);
-    return { ...profile, browser_id: vid };
-  } catch {
-    return { ...profile, browser_id: profile.browser_id || vid };
-  }
-}
-
-const LOCAL_VISITS_KEY = 'nexastore_visit_log_v1';
-
-function readLocalVisits() {
-  try {
-    const raw = localStorage.getItem(LOCAL_VISITS_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
-}
-
-function appendLocalVisit(entry) {
-  try {
-    const list = readLocalVisits();
-    list.push(entry);
-    // keep last 2000
-    localStorage.setItem(LOCAL_VISITS_KEY, JSON.stringify(list.slice(-2000)));
-  } catch {}
-}
-
-/** One recorded visit per browser session per calendar day. Always logs locally; tries Supabase too. */
-async function trackStoreVisit(path = '/') {
-  try {
-    const day = new Date().toISOString().slice(0, 10);
-    const flag = `nexastore_visit_${day}`;
-    if (sessionStorage.getItem(flag)) return;
-    sessionStorage.setItem(flag, '1');
-    const entry = {
-      path: String(path || '/').slice(0, 200),
-      visitor_id: getVisitorId(),
-      user_agent: typeof navigator !== 'undefined' ? String(navigator.userAgent || '').slice(0, 180) : null,
-      created_at: new Date().toISOString(),
-    };
-    appendLocalVisit(entry);
-    const res = await fetch(`${REST}/store_visits`, {
-      method: 'POST',
-      headers: {
-        apikey: ANON_KEY,
-        Authorization: `Bearer ${ANON_KEY}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify({
-        path: entry.path,
-        visitor_id: entry.visitor_id,
-        user_agent: entry.user_agent,
-      }),
-    }).catch(() => null);
-    if (res && !res.ok) {
-      // table missing / RLS — local log still has the visit
-      console.warn('[visits] remote insert failed', res.status);
-    }
-  } catch {}
-}
-
-function aggregateVisits(list) {
-  const unique = new Set(list.map(r => r.visitor_id).filter(Boolean));
-  const byDay = {};
-  for (const r of list) {
-    const day = (r.created_at || '').slice(0, 10) || 'unknown';
-    if (!byDay[day]) byDay[day] = { day, visits: 0, visitors: new Set() };
-    byDay[day].visits += 1;
-    if (r.visitor_id) byDay[day].visitors.add(r.visitor_id);
-  }
-  const chart = Object.values(byDay)
-    .map(d => ({ day: d.day, visits: d.visits, visitors: d.visitors.size }))
-    .sort((a, b) => a.day.localeCompare(b.day));
-  return {
-    totalVisits: list.length,
-    uniqueVisitors: unique.size,
-    chart,
-  };
-}
-
-async function fetchVisitStats(session, rangeKey = '7d') {
-  const now = Date.now();
-  const ranges = {
-    '24h': now - 24 * 60 * 60 * 1000,
-    '7d': now - 7 * 24 * 60 * 60 * 1000,
-    '30d': now - 30 * 24 * 60 * 60 * 1000,
-    all: 0,
-  };
-  const sinceMs = ranges[rangeKey] ?? ranges['7d'];
-  const sinceIso = sinceMs ? new Date(sinceMs).toISOString() : null;
-
-  let remote = [];
-  let remoteOk = false;
-  let remoteError = '';
-  try {
-    let qs = 'select=id,visitor_id,path,created_at&order=created_at.desc&limit=5000';
-    if (sinceIso) qs += `&created_at=gte.${encodeURIComponent(sinceIso)}`;
-    const rows = await sbSelect('store_visits', qs, session);
-    remote = rows || [];
-    remoteOk = true;
-  } catch (e) {
-    remoteError = e.message || String(e);
-  }
-
-  let local = readLocalVisits();
-  if (sinceIso) {
-    const t0 = new Date(sinceIso).getTime();
-    local = local.filter(r => new Date(r.created_at || 0).getTime() >= t0);
-  }
-
-  // Prefer remote when available; otherwise local (this admin browser)
-  const list = remoteOk && remote.length >= 0 && !remoteError ? remote : local;
-  // If remote empty but local has data, merge unique by visitor_id+day
-  if (remoteOk && remote.length === 0 && local.length > 0) {
-    const agg = aggregateVisits(local);
-    return { ...agg, ok: true, source: 'local' };
-  }
-  if (!remoteOk) {
-    const agg = aggregateVisits(local);
-    return {
-      ...agg,
-      ok: false,
-      error: remoteError,
-      source: 'local',
-    };
-  }
-  const agg = aggregateVisits(list);
-  return { ...agg, ok: true, source: 'remote' };
-}
-
-
 async function uploadProfileAvatar(file, userId, token) {
   if (!file || !userId || !token) throw new Error('Missing file or session');
   if (!file.type?.startsWith('image/')) throw new Error('Please choose an image file');
@@ -738,9 +582,9 @@ function formatPrice(price) {
   return 'Free';
 }
 
-function mergeDevProfile(profile) {
+function mergeProfile(profile) {
   if (!profile?.id) return profile;
-  return { ...profile, display_name: profile.display_name || profile.developer_name || null, avatar_url: profile.avatar_url || getLocalAvatar(profile.id) || null };
+  return { ...profile, display_name: profile.display_name || null, avatar_url: profile.avatar_url || getLocalAvatar(profile.id) || null };
 }
 async function enrichAppsWithDevelopers(apps) {
   if (!apps?.length) return apps || [];
@@ -1228,11 +1072,6 @@ function AuthModal({ onClose, onAuth, dark = false }) {
           </button>
         </form>
 
-        {mode === 'auth' && (
-          <>
-          </>
-        )}
-
         {mode === 'auth' && !isSignUp && (
           <button type="button" onClick={() => { setMode('forgot'); setError(''); setInfo(''); }} className="w-full mt-3 text-gray-500 hover:text-violet-600 text-[12.5px] font-semibold">
             Forgot password?
@@ -1253,7 +1092,6 @@ function AuthModal({ onClose, onAuth, dark = false }) {
   );
 }
 
-const SUPPORT_MAILTO = 'help@nexapulse.pro'; // support inbox — shown only via mailto / contact page
 const ERROR_REPORT_MAILTO = 'help@nexapulse.pro';
 
 function buildErrorReportPayload({ message, stack, where, extra }) {
@@ -1404,24 +1242,6 @@ class AppErrorBoundary extends React.Component {
 }
 
 
-function openRealSupportEmail({ subject, body } = {}) {
-  const s = encodeURIComponent(subject || 'NexaStore support');
-  const b = encodeURIComponent(body || '');
-  const href = `mailto:${SUPPORT_MAILTO}?subject=${s}&body=${b}`;
-  // Prefer a real <a> click — more reliable than only setting location in some browsers
-  try {
-    const a = document.createElement('a');
-    a.href = href;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  } catch {
-    try { window.location.href = href; } catch {}
-  }
-  return href;
-}
-
 function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated, dark, onToggleTheme }) {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarErr, setAvatarErr] = useState('');
@@ -1429,7 +1249,6 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
   const [nameDraft, setNameDraft] = useState('');
   const [nameBusy, setNameBusy] = useState(false);
   const [nameErr, setNameErr] = useState('');
-  const avatarUrl = profile?.avatar_url || (profile?.id ? getLocalAvatar(profile.id) : null);
 
   const onPickAvatar = async (e) => {
     const file = e.target.files?.[0];
@@ -1464,7 +1283,6 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
   const text = dark ? 'text-white' : 'text-gray-900';
   const subtext = dark ? 'text-slate-400' : 'text-gray-500';
   const card = dark ? 'bg-white/5 border-white/10' : 'bg-white border-gray-100 shadow-sm';
-  const chip = dark ? 'bg-white/10 text-white' : 'bg-gray-100 text-gray-700';
 
   if (!session || !profile) {
     return (
@@ -1513,7 +1331,7 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
                     if (session) {
                       await sbUpdate('profiles', { display_name: name }, { id: profile.id }, session).catch(() => {});
                     }
-                    onProfileUpdated?.(mergeDevProfile({ ...profile, display_name: name, developer_name: name }));
+                    onProfileUpdated?.({ ...profile, display_name: name });
                     setEditingName(false);
                   } catch (e) {
                     setNameErr(e.message || 'Could not save name');
@@ -1545,9 +1363,6 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
           {avatarErr && <p className="text-[11px] text-red-500 mt-0.5">{avatarErr}</p>}
           <p className={`text-[11px] mt-0.5 ${subtext}`}>{avatarBusy ? 'Uploading photo…' : 'Tap the pencil on the photo to change it · name pencil edits display name'}</p>
         </div>
-        {profile.is_owner && (
-          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-md bg-violet-500/15 text-violet-500">Owner</span>
-        )}
       </div>
 
       {/* Actions */}
@@ -2589,9 +2404,7 @@ function MobileApp({
   ];
 
   const avatarSrc = profile?.avatar_url || (profile?.id ? getLocalAvatar(profile.id) : null);
-  const displayName = profile
-    ? (profile.display_name || profile.email?.split('@')[0] || 'User')
-    : '';
+  const displayName = profile ? (profile.display_name || profile.email?.split('@')[0] || 'User') : '';
 
   useEffect(() => {
     setDownloadApps(resolveDownloadApps(filteredApps));
@@ -2994,7 +2807,6 @@ function NexaStore() {
   }, [allApps]);
 
   useEffect(() => {
-    trackStoreVisit(typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/');
   }, []);
 
   useEffect(() => {
@@ -3092,9 +2904,6 @@ function NexaStore() {
             if (user) {
               const profiles = await sbSelect('profiles', `id=eq.${user.id}`, sess.access_token).catch(() => []);
               let prof = mergeDevProfile(profiles?.[0] || { id: user.id, email: user.email, is_owner: false });
-              if (typeof linkVisitorIdToProfile === 'function') {
-                prof = await linkVisitorIdToProfile(prof, sess.access_token);
-              }
               if (!cancelled) {
                 setProfile(prof);
                 if (user?.id && !hasCompletedOnboarding(user.id)) {
@@ -3252,12 +3061,10 @@ function NexaStore() {
         try {
           const profiles = await sbSelect('profiles', `id=eq.${user.id}`, token);
           let prof = mergeDevProfile(profiles?.[0] || { id: user.id, email: user.email, is_owner: false });
-          prof = await linkVisitorIdToProfile(prof, token);
           setProfile(prof);
           showToast(`Signed in as ${prof.email || user.email}`, 'success');
         } catch (e) {
           let prof = mergeDevProfile({ id: user.id, email: user.email, is_owner: false });
-          prof = await linkVisitorIdToProfile(prof, token);
           setProfile(prof);
           showToast(`Signed in as ${user.email || 'user'}`, 'success');
           if (!hasCompletedOnboarding(user.id)) setShowOnboarding(true);
