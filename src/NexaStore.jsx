@@ -689,7 +689,7 @@ function AuthModal({ onClose, onAuth, dark = false }) {
   return (
     <div
       className="fixed inset-0 bg-black/60 z-[250] flex items-end sm:items-center justify-center p-0 sm:p-4"
-      style={{ fontFamily: "'DM Sans', sans-serif" }}
+      style={{ fontFamily: "'Poppins', sans-serif" }}
       onClick={onClose}
     >
       <div
@@ -836,7 +836,7 @@ function AppErrorCard({ title, message, reportable = true, onRetry, onDismiss, w
   const text = dark ? 'text-white' : 'text-gray-900';
   const sub = dark ? 'text-slate-400' : 'text-gray-500';
   return (
-    <div className={`rounded-2xl border shadow-lg p-4 ${bg}`} style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className={`rounded-2xl border shadow-lg p-4 ${bg}`} style={{ fontFamily: "'Poppins', sans-serif" }}>
       <div className="flex items-start gap-3">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${dark ? 'bg-amber-500/15' : 'bg-amber-50'}`}>
           <AlertCircle size={20} className="text-amber-500" />
@@ -1121,7 +1121,7 @@ function ToastStack({ toasts, onDismiss }) {
           <div
             key={t.id}
             className={`pointer-events-auto rounded-2xl px-4 py-3 flex items-start gap-2.5 text-[13.5px] font-medium ${shell}`}
-            style={{ fontFamily: "'DM Sans', sans-serif" }}
+            style={{ fontFamily: "'Poppins', sans-serif" }}
           >
             {isErr && <AlertCircle size={18} className="flex-shrink-0 mt-0.5 text-amber-500" />}
             {isOk && <CheckCircle2 size={18} className="flex-shrink-0 mt-0.5" />}
@@ -1307,7 +1307,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
   const divider = dark ? 'bg-white/10' : 'bg-gray-200';
 
   return (
-    <div className={`fixed inset-0 z-50 overflow-auto ${bg}`} style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className={`fixed inset-0 z-50 overflow-auto ${bg}`} style={{ fontFamily: "'Poppins', sans-serif" }}>
       <div className={`sticky top-0 ${bg} border-b ${border} px-4 py-3 flex items-center gap-3 z-10`}>
         <button onClick={onClose} className={`p-2 -ml-2 rounded-lg ${dark ? 'hover:bg-white/10' : 'hover:bg-gray-100'} ${text}`}>
           <ArrowLeft size={20} />
@@ -2758,7 +2758,7 @@ function NexaStore() {
   // Soft in-app 404 — outline UFO (matches static error pages)
   if (typeof window !== 'undefined' && !isKnownPath && !pathName.match(/^\/?$/)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-5 py-12" style={{ background: '#faf8f5', color: '#1e2433', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+      <div className="min-h-screen flex flex-col items-center justify-center px-5 py-12" style={{ background: '#faf8f5', color: '#1e2433', fontFamily: "'Poppins', system-ui, sans-serif" }}>
         <div className="w-full max-w-[420px] text-center">
           <div className="mx-auto mb-2.5 w-8 h-8 rounded-full border-2 border-[#1e2433]" />
           <p className="text-[13px] font-semibold text-gray-500 mb-3">NexaStore</p>
@@ -2795,7 +2795,7 @@ function NexaStore() {
   }
 
   return (
-    <div style={{ fontFamily: "'DM Sans', sans-serif", ...(dark ? { background: '#0a101c', minHeight: '100vh' } : {}) }}>
+    <div style={{ fontFamily: "'Poppins', sans-serif", ...(dark ? { background: '#0a101c', minHeight: '100vh' } : {}) }}>
       <MobileApp {...shared} />
       <DesktopApp {...shared} />
       {showAuthModal && (
@@ -2880,7 +2880,7 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
   const isLast = step === steps.length - 1;
 
   return (
-    <div className="fixed inset-0 z-[320] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="fixed inset-0 z-[320] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" style={{ fontFamily: "'Poppins', sans-serif" }}>
       <div className={`w-full max-w-md rounded-3xl shadow-2xl overflow-hidden ${dark ? 'bg-[#121a2e] border border-white/10' : 'bg-white border border-gray-200'}`}>
         <div className="px-5 pt-5 pb-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-violet-500">Getting started · {step + 1}/{steps.length}</p>
