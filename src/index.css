@@ -86,10 +86,7 @@
 
 /* NexaStore's catalogue-first home treatment. Flat brand colour; no promotional carousel. */
 .nexa-home-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(210px, .7fr);
-  align-items: end;
-  gap: 36px;
+  display: block;
   padding: 34px 38px;
   background: #eeebff;
   border: 1px solid #ddd6ff;
@@ -137,22 +134,6 @@
   font-weight: 700;
 }
 .nexa-primary-action:hover { background: #5935dc; }
-.nexa-home-intro-index {
-  display: grid;
-  gap: 0;
-  border-top: 1px solid #d5cdf8;
-}
-.nexa-home-intro-index span {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 13px 0;
-  border-bottom: 1px solid #d5cdf8;
-  color: #81799d;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.nexa-home-intro-index b { color: #34265f; font-size: 13px; font-weight: 700; }
 .nexa-section-heading { margin-bottom: 18px; }
 .nexa-section-heading > p {
   margin: 6px 0 0;
@@ -174,7 +155,6 @@
   }
   .nexa-home-intro h1 { font-size: 31px; max-width: 520px; }
   .nexa-home-intro-mobile > p:not(.nexa-eyebrow) { font-size: 13px; margin: 12px 0 17px; }
-  .nexa-home-intro-index { display: none; }
 }
 :root[data-theme="dark"] .nexa-home-intro {
   background: #1a1730;
@@ -184,6 +164,3 @@
 :root[data-theme="dark"] .nexa-home-intro h1 { color: #f4f0ff; }
 :root[data-theme="dark"] .nexa-home-intro-copy > p:not(.nexa-eyebrow),
 :root[data-theme="dark"] .nexa-home-intro-mobile > p:not(.nexa-eyebrow) { color: #c0b9d7; }
-:root[data-theme="dark"] .nexa-home-intro-index { border-color: #37305b; }
-:root[data-theme="dark"] .nexa-home-intro-index span { border-color: #37305b; color: #a69cbe; }
-:root[data-theme="dark"] .nexa-home-intro-index b { color: #eee8ff; }
