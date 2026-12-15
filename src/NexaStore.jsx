@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, FileArchive, Share2, User, ArrowLeft, Trash2, ShieldCheck, AlertCircle, CheckCircle2, Loader2, Wallet, ExternalLink, Lock, BarChart3, Pencil, BookOpen, ChevronLeft, MessageCircle, LifeBuoy, MoreVertical } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Loader2, Lock, Pencil, MessageCircle, MoreVertical } from 'lucide-react';
 
 const SUPABASE_URL = "https://mapswtriwoxlscjdakpk.supabase.co";
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -837,10 +836,6 @@ const HERO_SLIDES = [
     alt: 'Games on NexaStore',
   },
   {
-    id: 'usdt',
-    type: 'organic',
-    src: '/banner-usdt.png',
-    alt: 'Download app',
   },
 ];
 
@@ -1549,9 +1544,6 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
           )}
           {avatarErr && <p className="text-[11px] text-red-500 mt-0.5">{avatarErr}</p>}
           <p className={`text-[11px] mt-0.5 ${subtext}`}>{avatarBusy ? 'Uploading photo…' : 'Tap the pencil on the photo to change it · name pencil edits display name'}</p>
-          {isDeveloperAccount(profile) && (
-            <p className={`text-[11.5px] mt-0.5 font-semibold ${dark ? 'text-violet-300' : 'text-violet-600'}`}>Developer · {publicDevName(profile)}</p>
-          )}
         </div>
         {profile.is_owner && (
           <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-md bg-violet-500/15 text-violet-500">Owner</span>
@@ -1756,8 +1748,6 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
             const nm = profs[0].display_name || (profs[0].email ? profs[0].email.split('@')[0] : '');
             if (nm) setDevName(nm);
             else {
-              const local = getLocalDevProfile(app.dev_id);
-              if (local?.developer_name) setDevName(local.developer_name);
             }
           }
         } catch {}
@@ -2136,7 +2126,7 @@ function StarRating({ value }) {
 }
 
 function EmptyLibraryState({ view, session, onOpenAuth, dark }) {
-  const map = { myapps:{icon:Package,title:'Nothing here yet',body:'Your app library will appear here.'}, installed:{icon:CheckSquare,title:'Nothing installed yet',body:'Apps you install from NexaStore will appear here.'}, downloads:{icon:Download,title:'No downloads yet',body:'Your download history will show up here.'}, wishlist:{icon:Heart,title:'Your wishlist is empty',body:'Save apps you want to try later.'}, library:{icon:Package,title:'Nothing here yet',body:''} };
+  const map = { installed:{icon:CheckSquare,title:'Nothing installed yet',body:'Apps you install from NexaStore will appear here.'}, downloads:{icon:Download,title:'No downloads yet',body:'Your download history will show up here.'}, wishlist:{icon:Heart,title:'Your wishlist is empty',body:'Save apps you want to try later.'}, library:{icon:Package,title:'Nothing here yet',body:''} };
   const copy=map[view]||map.library, Icon=copy.icon;
   return <div className="flex flex-col items-center justify-center py-16 px-4 text-center"><div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${dark?'bg-white/10':'bg-gray-100'}`}><Icon size={28} className={dark?'text-slate-400':'text-gray-400'} strokeWidth={2}/></div><p className={`font-bold mb-1 ${dark?'text-white':'text-gray-900'}`}>{copy.title}</p><p className={`text-[13px] max-w-xs ${dark?'text-slate-400':'text-gray-400'}`}>{copy.body}</p>{!session&&<button onClick={onOpenAuth} className="mt-5 bg-gradient-to-r from-blue-600 to-violet-600 text-white px-5 py-2.5 rounded-xl font-semibold text-[13.5px]">Sign in</button>}</div>;
 }
@@ -2153,7 +2143,6 @@ function DesktopSidebar({ view, setView }) {
   ];
   const libraryItems = [
     { id: 'profile', label: 'Profile', icon: User },
-    { id: 'myapps', label: 'My Apps', icon: Gamepad2 },
     { id: 'installed', label: 'Installed', icon: CheckSquare },
     { id: 'downloads', label: 'Downloads', icon: Download },
     { id: 'wishlist', label: 'Wishlist', icon: Heart },
@@ -2271,7 +2260,7 @@ function DesktopApp({
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [wishlistApps, setWishlistApps] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
-  const libraryViews = ['myapps', 'installed', 'downloads', 'wishlist'];
+  const libraryViews = ['installed', 'downloads', 'wishlist'];
   const viewTitles = { discover: 'Discover', charts: 'Top Charts', categories: 'Categories', updates: 'Updates', profile: 'Profile' };
 
   useEffect(() => {
@@ -2485,7 +2474,7 @@ function DesktopApp({
 
             {libraryViews.includes(view) && (
               <div>
-                <h2 className={`text-[19px] font-extrabold ${hx} mb-5 capitalize`}>{view === 'myapps' ? 'My Apps' : view}</h2>
+                <h2 className={`text-[19px] font-extrabold ${hx} mb-5 capitalize`}>{view}</h2>
                 {view === 'wishlist' && wishlistLoading && (
                   <p className="text-center py-16 text-gray-400 text-sm">Loading your wishlist…</p>
                 )}
@@ -2507,7 +2496,7 @@ function DesktopApp({
                     </div>
                   )
                 )}
-                {(view === 'myapps' || view === 'installed') && (
+                {view === 'installed' && (
                   (filteredApps || []).filter((a) => isOwned?.(a)).length === 0 ? (
                     <EmptyLibraryState view={view} session={session} onOpenAuth={onOpenAuth} dark={dark} />
                   ) : (
@@ -2559,7 +2548,7 @@ function MobileBottomNav({ view, setView, dark = false }) {
     { id: 'library', label: 'Library', icon: Gamepad2 },
     { id: 'profile', label: 'Profile', icon: User },
   ];
-  const libraryDetailViews = ['myapps', 'installed', 'downloads', 'wishlist'];
+  const libraryDetailViews = ['installed', 'downloads', 'wishlist'];
   const activeTab = libraryDetailViews.includes(view) ? 'library' : view;
   return (
     <nav className={`nexa-mobile-nav fixed bottom-0 inset-x-0 z-30 md:hidden backdrop-blur-md border-t ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white/95 border-gray-200"}`}>
@@ -2594,7 +2583,6 @@ function MobileApp({
   const [downloadApps, setDownloadApps] = useState(() => resolveDownloadApps(filteredApps));
   const libraryDetailViews = ['myapps', 'installed', 'downloads', 'wishlist'];
   const libraryMenu = [
-    { id: 'myapps', label: 'My Apps', icon: Gamepad2 },
     { id: 'installed', label: 'Installed', icon: CheckSquare },
     { id: 'downloads', label: 'Downloads', icon: Download },
     { id: 'wishlist', label: 'Wishlist', icon: Heart },
@@ -2602,7 +2590,7 @@ function MobileApp({
 
   const avatarSrc = profile?.avatar_url || (profile?.id ? getLocalAvatar(profile.id) : null);
   const displayName = profile
-    ? (publicDevName(profile) || profile.display_name || profile.email?.split('@')[0] || 'User')
+    ? (profile.display_name || profile.email?.split('@')[0] || 'User')
     : '';
 
   useEffect(() => {
@@ -2985,7 +2973,6 @@ function MobileApp({
    MAIN
    ============================================ */
 
-/** Full affiliate portal at /affiliates — signup + promoter dashboard (admin stays in main store). */
 function NexaStore() {
   const [view, setView] = useState('home');
   const [session, setSession] = useState(null);
