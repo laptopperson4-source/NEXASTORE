@@ -6,7 +6,7 @@
   --nexa-accent: #6d4aff;
   --nexa-accent-strong: #5935dc;
   --nexa-accent-soft: rgba(109, 74, 255, .10);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: -0.012em;
 }
 .nexa-storefront button,
@@ -82,3 +82,108 @@
   .nexa-app-detail-content { padding-top: 24px; }
   .nexa-app-detail-content > div:first-child > div:first-child { width: 88px; height: 88px; border-radius: 22px; }
 }
+
+
+/* NexaStore's catalogue-first home treatment. Flat brand colour; no promotional carousel. */
+.nexa-home-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(210px, .7fr);
+  align-items: end;
+  gap: 36px;
+  padding: 34px 38px;
+  background: #eeebff;
+  border: 1px solid #ddd6ff;
+  border-radius: 20px;
+  color: #201744;
+}
+.nexa-home-intro-copy { max-width: 720px; }
+.nexa-eyebrow {
+  margin: 0 0 14px;
+  color: #5b3bd1;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.nexa-home-intro h1 {
+  max-width: 680px;
+  margin: 0;
+  color: #211747;
+  font-family: "Space Grotesk", "DM Sans", sans-serif;
+  font-size: clamp(30px, 3.2vw, 46px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -.055em;
+}
+.nexa-home-intro-copy > p:not(.nexa-eyebrow),
+.nexa-home-intro-mobile > p:not(.nexa-eyebrow) {
+  max-width: 610px;
+  margin: 15px 0 20px;
+  color: #5c5574;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.nexa-primary-action {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 1px solid #5c3bd3;
+  border-radius: 9px;
+  background: #6d4aff;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nexa-primary-action:hover { background: #5935dc; }
+.nexa-home-intro-index {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid #d5cdf8;
+}
+.nexa-home-intro-index span {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid #d5cdf8;
+  color: #81799d;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.nexa-home-intro-index b { color: #34265f; font-size: 13px; font-weight: 700; }
+.nexa-section-heading { margin-bottom: 18px; }
+.nexa-section-heading > p {
+  margin: 6px 0 0;
+  color: #777486;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nexa-storefront h1, .nexa-storefront h2, .nexa-storefront h3 {
+  font-family: "Space Grotesk", "DM Sans", sans-serif;
+}
+.nexa-storefront .nexa-primary-action:focus-visible { outline: 3px solid rgba(109,74,255,.28); outline-offset: 3px; }
+.nexastore-desktop { background-color: #f6f5f2; }
+.nexastore-mobile { background-color: #f6f5f2; }
+@media (max-width: 767px) {
+  .nexa-home-intro {
+    display: block;
+    padding: 25px 22px;
+    border-radius: 17px;
+  }
+  .nexa-home-intro h1 { font-size: 31px; max-width: 520px; }
+  .nexa-home-intro-mobile > p:not(.nexa-eyebrow) { font-size: 13px; margin: 12px 0 17px; }
+  .nexa-home-intro-index { display: none; }
+}
+:root[data-theme="dark"] .nexa-home-intro {
+  background: #1a1730;
+  border-color: #37305b;
+  color: #f4f0ff;
+}
+:root[data-theme="dark"] .nexa-home-intro h1 { color: #f4f0ff; }
+:root[data-theme="dark"] .nexa-home-intro-copy > p:not(.nexa-eyebrow),
+:root[data-theme="dark"] .nexa-home-intro-mobile > p:not(.nexa-eyebrow) { color: #c0b9d7; }
+:root[data-theme="dark"] .nexa-home-intro-index { border-color: #37305b; }
+:root[data-theme="dark"] .nexa-home-intro-index span { border-color: #37305b; color: #a69cbe; }
+:root[data-theme="dark"] .nexa-home-intro-index b { color: #eee8ff; }
