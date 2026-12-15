@@ -68,7 +68,7 @@
 }
 
 /* App detail view: a focused Play Store-style product page. */
-.nexa-app-detail { background-image: linear-gradient(180deg, rgba(109,74,255,.045), transparent 280px); }
+.nexa-app-detail { background-color: #f6f5f2; }
 .nexa-app-detail > div:first-child { min-height: 58px; backdrop-filter: blur(16px); }
 .nexa-app-detail-content { padding-top: 34px; padding-bottom: 64px; }
 .nexa-app-detail-content > div:first-child { align-items: center; gap: 22px; }
@@ -76,7 +76,7 @@
   width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 28px rgba(35,26,83,.12);
 }
 .nexa-app-detail-content h1 { letter-spacing: -.035em; }
-:root[data-theme="dark"] .nexa-app-detail { background-image: radial-gradient(ellipse 80% 34% at 50% 0%, rgba(139,112,255,.12), transparent 70%); }
+:root[data-theme="dark"] .nexa-app-detail { background-color: #0c1222; }
 :root[data-theme="dark"] .nexa-app-detail-content > div:first-child > div:first-child { box-shadow: 0 12px 28px rgba(0,0,0,.28); }
 @media (max-width: 767px) {
   .nexa-app-detail-content { padding-top: 24px; }
