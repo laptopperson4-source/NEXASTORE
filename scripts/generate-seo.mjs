@@ -105,9 +105,11 @@ async function enrichDevelopers(apps) {
 
 async function main() {
   let apps = [];
+  let catalogFetched = false;
   try {
     apps = await fetchApps();
     apps = await enrichDevelopers(apps);
+    catalogFetched = true;
     console.log(`[seo] fetched ${apps.length} approved apps`);
   } catch (e) {
     console.warn('[seo] catalog fetch failed, writing baseline sitemap only:', e.message);
@@ -118,6 +120,18 @@ async function main() {
     { loc: `${SITE}/studio/nexapulse/`, priority: '0.9' },
   ];
 
+  // Remove stale app landing pages when the live free-only catalogue is available.
+  // This prevents previously generated paid or withdrawn listings from remaining crawlable.
+  if (catalogFetched) {
+    const appRoot = path.join(publicDir, 'app');
+    const currentSlugs = new Set(apps.map((app) => slugify(app.name)));
+    for (const entry of fs.readdirSync(appRoot, { withFileTypes: true })) {
+      if (entry.isDirectory() && !currentSlugs.has(entry.name)) {
+        fs.rmSync(path.join(appRoot, entry.name), { recursive: true, force: true });
+      }
+    }
+  }
+
   // Per-app static pages under /app/<slug>/
   for (const app of apps) {
     const slug = slugify(app.name);
@@ -127,7 +141,6 @@ async function main() {
     const spaLink = `${SITE}/?app=${encodeURIComponent(app.id)}`;
     const desc =
       (app.tagline || app.description || `${app.name} on NexaStore`).replace(/\s+/g, ' ').trim().slice(0, 160);
-    const price = typeof app.price === 'number' ? app.price : parseFloat(app.price) || 0;
     const studio = isNexaPulse(app) ? 'NexaPulse Studios' : app.developer_name || 'NexaStore developer';
 
     const jsonLd = JSON.stringify({
@@ -139,7 +152,7 @@ async function main() {
       operatingSystem: 'Android, Windows, Web',
       offers: {
         '@type': 'Offer',
-        price: price.toFixed(2),
+        price: '0',
         priceCurrency: 'USD',
       },
       author: { '@type': 'Organization', name: studio },
@@ -185,7 +198,6 @@ async function main() {
     ${studioApps
       .map((app) => {
         const slug = slugify(app.name);
-        const price = typeof app.price === 'number' ? app.price : parseFloat(app.price) || 0;
         return `<div class="card">
           <h2 style="margin:0 0 6px;font-size:1.15rem"><a href="/app/${slug}/">${escapeHtml(app.name)}</a></h2>
           <p class="muted">${escapeHtml(app.tagline || app.category || '')} · Free</p>
