@@ -2743,7 +2743,7 @@ function NexaStore() {
   }, []);
 
   // NexaStore is temporarily free-only. Paid catalogue entries are excluded at load time.
-  const isOwned = () => true;
+  const isOwned = (app) => !!app?.id && getDownloadHistory().some((download) => download.appId === app.id);
 
   const doDownload = async (app) => {
     setInstallState({ appId: app.id, appName: app.name, progress: 0, status: 'starting' });
