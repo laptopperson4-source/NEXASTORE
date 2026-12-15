@@ -44,44 +44,6 @@ function markOnboardingDone(userId) {
   } catch {}
 }
 
-/** Solid dark surfaces for the storefront. */
-function themeTokens(dark) {
-  if (dark) {
-    return {
-      dark: true,
-      pageBg: 'bg-[#0c1222]',
-      pageBgStyle: { background: '#0c1222' },
-      shell: 'bg-[#101828]/90',
-      text: 'text-slate-100',
-      subtext: 'text-slate-400',
-      card: 'bg-white/[0.06] border-white/10',
-      border: 'border-white/10',
-      chip: 'bg-white/10 text-slate-200',
-      input: 'bg-white/5 border-white/10 text-slate-100 placeholder-slate-500',
-      nav: 'bg-[#0e1526]/95 border-white/10',
-      accent: 'text-emerald-400',
-      btn: 'bg-emerald-600 hover:bg-emerald-500 text-white',
-    };
-  }
-  return {
-    dark: false,
-    pageBg: 'bg-[#f8f9fa]',
-    pageBgStyle: {},
-    shell: 'bg-white',
-    text: 'text-gray-900',
-    subtext: 'text-gray-500',
-    card: 'bg-white border-gray-100',
-    border: 'border-gray-100',
-    chip: 'bg-gray-100 text-gray-700',
-    input: 'bg-white border-gray-200 text-gray-900 placeholder-gray-400',
-    nav: 'bg-white/95 border-gray-200',
-    accent: 'text-emerald-700',
-    btn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
-  };
-}
-
-
-
 async function sbSelect(table, qs, token) {
   const url = `${REST}/${table}?${qs}`;
   const opts = {
@@ -219,33 +181,6 @@ async function sbUpload(bucket, path, file, token) {
   try { return await r.json(); } catch { return {}; }
 }
 
-/** Turn Supabase / network errors into short user-facing text */
-function humanizeAppError(err) {
-  const raw = err?.message || String(err || '');
-  if (/row-level security|AccessDenied|Unauthorized|403/i.test(raw)) {
-    return {
-      message: 'Save was blocked by database permissions (RLS). If you own this app, the store owner may need to run the developer update SQL in Supabase. You can send an error log so we can fix it.',
-      reportable: true,
-      stack: raw,
-      where: 'developer_save',
-    };
-  }
-  if (/Failed to fetch|NetworkError|network/i.test(raw)) {
-    return { message: 'Network problem — check your connection and try again.', reportable: false, stack: raw, where: 'network' };
-  }
-  // Strip raw JSON blobs
-  let msg = raw;
-  if (msg.trim().startsWith('{')) {
-    try {
-      const j = JSON.parse(msg);
-      msg = j.message || j.error_description || j.error || 'Something went wrong while saving.';
-    } catch {
-      msg = 'Something went wrong while saving.';
-    }
-  }
-  return { message: String(msg).slice(0, 240), reportable: true, stack: raw, where: 'app' };
-}
-
 async function sbSignUp(email, password) {
   const r = await fetch(`${AUTHAPI}/signup`, {
     method: "POST",
@@ -285,23 +220,6 @@ async function sbResetPassword(email) {
     throw new Error(err.error_description || err.msg || err.error || 'Could not send reset email');
   }
   return true;
-}
-
-async function sbUpdatePassword(accessToken, newPassword) {
-  const r = await fetch(`${AUTHAPI}/user`, {
-    method: 'PUT',
-    body: JSON.stringify({ password: newPassword }),
-    headers: {
-      apikey: ANON_KEY,
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-  });
-  if (!r.ok) {
-    const err = await r.json().catch(() => ({}));
-    throw new Error(err.error_description || err.msg || err.error || 'Could not update password');
-  }
-  return r.json();
 }
 
 async function sbRefresh(refreshToken) {
