@@ -1913,7 +1913,6 @@ function StorefrontHome({
         <section className="rounded-[26px] border border-[#D8E1E5] bg-[#EAF0F2] p-5 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <div>
-              <p className="text-[10px] font-extrabold tracking-[.18em] text-[#536C79] mb-2"></p>
               <h2 className="text-[22px] sm:text-[25px] font-bold tracking-tight text-[#233640]">Save a little room for play.</h2>
               <p className="mt-1 text-[13px] text-[#647780]">Games have their own shelf, too.</p>
             </div>
@@ -1928,7 +1927,6 @@ function StorefrontHome({
       ) : (
         <section className={dark ? 'rounded-[26px] border border-white/10 bg-white/[0.04] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4' : 'rounded-[26px] border border-[#E8DAD8] bg-[#F4E9EB] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4'}>
           <div className="max-w-xl">
-            <p className="text-[10px] font-extrabold tracking-[.18em] text-[#7A263A] mb-2"></p>
             <h2 className={heading + ' text-xl sm:text-2xl font-bold tracking-tight'}>There is more to a screen than work.</h2>
             <p className={muted + ' mt-2 text-sm leading-6'}>The Games shelf is ready for its next release. Take a look around.</p>
           </div>
