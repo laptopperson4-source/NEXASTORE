@@ -44,7 +44,7 @@ function markOnboardingDone(userId) {
   } catch {}
 }
 
-/** Soft dark surfaces — gradient navy, not pure black */
+/** Solid dark surfaces for the storefront. */
 function themeTokens(dark) {
   if (dark) {
     return {
@@ -601,138 +601,6 @@ async function enrichAppsWithDevelopers(apps) {
  *  
  *  
  */
-const _logoGradientCache = new Map();
-
-function _rgbToHsl(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h, s, l = (max + min) / 2;
-  if (max === min) { h = s = 0; }
-  else {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-      case g: h = (b - r) / d + 2; break;
-      default: h = (r - g) / d + 4; break;
-    }
-    h *= 60;
-  }
-  return [h, s, l];
-}
-
-function _hslToHex(h, s, l) {
-  h = ((h % 360) + 360) % 360 / 360;
-  const hue2rgb = (p, q, t) => {
-    if (t < 0) t += 1;
-    if (t > 1) t -= 1;
-    if (t < 1 / 6) return p + (q - p) * 6 * t;
-    if (t < 1 / 2) return q;
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-    return p;
-  };
-  let r, g, b;
-  if (s === 0) { r = g = b = l; }
-  else {
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    const p = 2 * l - q;
-    r = hue2rgb(p, q, h + 1 / 3);
-    g = hue2rgb(p, q, h);
-    b = hue2rgb(p, q, h - 1 / 3);
-  }
-  const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
-}
-
-const _isWarmHue = (hue) => hue < 65 || hue >= 340;
-
-function _warmPartnerFor(coolHue) {
-  if (coolHue < 150) return 14;
-  if (coolHue < 210) return 28;
-  if (coolHue < 270) return 42;
-  return 50;
-}
-
-function _coolPartnerFor(warmHue) {
-  if (warmHue >= 340 || warmHue < 20) return 200;
-  if (warmHue < 45) return 215;
-  return 258;
-}
-
-function extractLogoGradient(imageUrl) {
-  if (!imageUrl) return Promise.resolve(null);
-  if (_logoGradientCache.has(imageUrl)) return Promise.resolve(_logoGradientCache.get(imageUrl));
-
-  const promise = new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const size = 64;
-        const canvas = document.createElement('canvas');
-        canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, size, size);
-        const data = ctx.getImageData(0, 0, size, size).data;
-
-        let warmSin = 0, warmCos = 0, warmTotal = 0;
-        let coolSin = 0, coolCos = 0, coolTotal = 0;
-
-        for (let i = 0; i < data.length; i += 4) {
-          const a = data[i + 3];
-          if (a < 200) continue;
-          const [h, s, l] = _rgbToHsl(data[i], data[i + 1], data[i + 2]);
-          if (l < 0.13 || l > 0.93 || s < 0.18) continue;
-          const rad = (h * Math.PI) / 180;
-          if (_isWarmHue(h)) {
-            warmSin += s * Math.sin(rad); warmCos += s * Math.cos(rad); warmTotal += s;
-          } else {
-            coolSin += s * Math.sin(rad); coolCos += s * Math.cos(rad); coolTotal += s;
-          }
-        }
-
-        const combined = warmTotal + coolTotal;
-        const warmHue = warmTotal > 0 ? ((Math.atan2(warmSin, warmCos) * 180) / Math.PI + 360) % 360 : null;
-        const coolHue = coolTotal > 0 ? ((Math.atan2(coolSin, coolCos) * 180) / Math.PI + 360) % 360 : null;
-
-        const MIN_SHARE = 0.12;
-        const hasWarm = warmHue !== null && combined > 0 && warmTotal / combined > MIN_SHARE;
-        const hasCool = coolHue !== null && combined > 0 && coolTotal / combined > MIN_SHARE;
-
-        let finalWarm, finalCool;
-        if (hasWarm && hasCool) { finalWarm = warmHue; finalCool = coolHue; }
-        else if (hasCool) { finalCool = coolHue; finalWarm = _warmPartnerFor(coolHue); }
-        else if (hasWarm) { finalWarm = warmHue; finalCool = _coolPartnerFor(warmHue); }
-        else { resolve(null); return; }
-
-        const hot = _hslToHex(finalWarm, 0.80, 0.52);
-        const cool = _hslToHex(finalCool, 0.75, 0.46);
-        resolve({ cool, hot, css: `linear-gradient(135deg, ${cool} 0%, ${hot} 100%)` });
-      } catch {
-        resolve(null);
-      }
-    };
-    img.onerror = () => resolve(null);
-    img.src = imageUrl;
-  });
-
-  _logoGradientCache.set(imageUrl, promise);
-  promise.then((r) => _logoGradientCache.set(imageUrl, r));
-  return promise;
-}
-
-function useLogoGradient(logoUrl) {
-  const cached = logoUrl && _logoGradientCache.get(logoUrl);
-  const [gradient, setGradient] = useState(cached && !(cached instanceof Promise) ? cached : null);
-  useEffect(() => {
-    let cancelled = false;
-    if (!logoUrl) { setGradient(null); return; }
-    extractLogoGradient(logoUrl).then((r) => { if (!cancelled) setGradient(r); });
-    return () => { cancelled = true; };
-  }, [logoUrl]);
-  return gradient;
-}
-
 const categoryIconMap = {
   Tools: Wrench, Games: Gamepad2, Entertainment: Play, Finance: DollarSign,
   Productivity: Zap, Developer: Code, Business: Package, Education: CheckSquare,
@@ -1947,11 +1815,6 @@ function DesktopApp({
                     <p>Browse practical tools, useful utilities and games. Check each listing, then download available releases directly from NexaStore.</p>
                     <button type="button" onClick={() => setView('discover')} className="nexa-primary-action">Explore available apps</button>
                   </div>
-                  <div className="nexa-home-intro-index" aria-label="Browse software categories">
-                    <span>01 <b>Tools</b></span>
-                    <span>02 <b>Productivity</b></span>
-                    <span>03 <b>Games</b></span>
-                  </div>
                 </section>
 
                 <div className="mb-10">
@@ -3042,7 +2905,7 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
               </button>
             </div>
             <p className={`text-[12px] mt-2 text-center ${dark ? 'text-slate-500' : 'text-gray-400'}`}>
-              Dark uses soft navy gradients — not flat black.
+              Dark uses a deep navy background with clear contrast.
             </p>
           </div>
         )}
