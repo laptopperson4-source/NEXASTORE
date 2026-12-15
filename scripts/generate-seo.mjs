@@ -152,7 +152,7 @@ async function main() {
       ${app.logo_url ? `<img class="logo" src="${escapeHtml(app.logo_url)}" alt="" />` : `<div class="logo"></div>`}
       <div>
         <h1>${escapeHtml(app.name)}</h1>
-        <p class="muted">by ${escapeHtml(studio)}' · Free'</p>
+        <p class="muted">by ${escapeHtml(studio)} · Free</p>
       </div>
     </div>
     <div class="card">
@@ -188,7 +188,7 @@ async function main() {
         const price = typeof app.price === 'number' ? app.price : parseFloat(app.price) || 0;
         return `<div class="card">
           <h2 style="margin:0 0 6px;font-size:1.15rem"><a href="/app/${slug}/">${escapeHtml(app.name)}</a></h2>
-          <p class="muted">${escapeHtml(app.tagline || app.category || '')}${price > 0 ? ` · ${price.toFixed(2)} USDT` : ' · Free'}</p>
+          <p class="muted">${escapeHtml(app.tagline || app.category || '')} · Free</p>
           <p><a href="/?app=${encodeURIComponent(app.id)}">Open in NexaStore</a></p>
         </div>`;
       })
