@@ -2197,6 +2197,18 @@ function MobileApp({
       )}
 
       
+
+      {view === 'settings' && (
+        <div className="px-4 py-6">
+          <h1 className="text-2xl font-bold mb-2">Settings</h1>
+          <p className="text-sm text-gray-500 mb-6">Manage your NexaStore display preferences.</p>
+          <div className={dark ? "rounded-2xl border p-4 flex items-center justify-between bg-white/[0.06] border-white/10" : "rounded-2xl border p-4 flex items-center justify-between bg-white border-gray-100"}>
+            <div><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose light or dark mode.</p></div>
+            <button type="button" onClick={() => setTheme?.(dark ? 'light' : 'dark')} className="px-4 py-2 rounded-xl bg-[#F4E9EB] text-[#7A263A] text-sm font-semibold">{dark ? 'Dark mode' : 'Light mode'}</button>
+          </div>
+        </div>
+      )}
+
       {view === 'profile' && (
         <div className="mb-8">
           <div className={`relative px-4 pt-3 pb-6 border-b ${dark ? "bg-white/[0.04] border-white/10" : "bg-white border-gray-100"}`}>
