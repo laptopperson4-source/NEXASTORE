@@ -480,16 +480,12 @@ function UserAvatar({ profile, size = 32, className = '', rounded = 'rounded-ful
 function NexaLogo({ size = 36, className = '' }) {
   return (
     <img
-      src="/nexastore-icon.png"
+      src="/branding/nexastore-mark.svg"
       alt="NexaStore"
       width={size}
       height={size}
-      className={`rounded-xl object-cover flex-shrink-0 ${className}`}
+      className={`flex-shrink-0 ${className}`}
       style={{ width: size, height: size }}
-      onError={(e) => {
-        e.currentTarget.onerror = null;
-        e.currentTarget.src = '/nexastorelogo.png';
-      }}
     />
   );
 }
