@@ -1926,6 +1926,7 @@ function DesktopApp({
                   onSignOut={onSignOut}
                   onOpenAuth={onOpenAuth}
                   dark={dark}
+                  onToggleTheme={setTheme}
                 />
               </div>
             )}
