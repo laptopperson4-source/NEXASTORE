@@ -379,7 +379,7 @@ async function restoreSession() {
 
 
 /* ============================================
-   SHARED: Logo, banners, icon maps, themes
+   SHARED: Logo, icon maps, themes
    ============================================ */
 const DOWNLOADS_KEY = 'nexastore_downloads_v1';
 
@@ -3035,9 +3035,9 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
               </button>
               <button type="button" onClick={() => { setPick('dark'); onThemeChange?.('dark'); }}
                 className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'dark' ? 'ring-2 ring-inset ring-violet-400' : ''}`}
-                style={{ backgroundImage: 'linear-gradient(180deg, #0c1222 0%, #151d33 100%)' }}>
+                style={{ background: '#151d33' }}>
                 <div className="w-14 h-9 rounded-md mb-1.5 border border-white/15"
-                  style={{ backgroundImage: 'linear-gradient(135deg, rgba(99,102,241,0.25), rgba(16,24,40,0.9))' }} />
+                  style={{ background: '#262044' }} />
                 <span className="text-[11px] font-bold text-slate-200">Dark</span>
               </button>
             </div>
