@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Loader2, Lock, Pencil, MessageCircle, Settings } from 'lucide-react';
+import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Lock, Pencil, MessageCircle, Settings } from 'lucide-react';
 
 const SUPABASE_URL = "https://mapswtriwoxlscjdakpk.supabase.co";
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -905,7 +905,7 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
         <div className="relative flex-shrink-0">
           <UserAvatar profile={profile} size={56} rounded="rounded-2xl" className="text-xl" />
           <label className={`absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shadow-md ${dark ? 'bg-white text-gray-800' : 'bg-[#7A263A] text-white'}`} title="Upload avatar">
-            {avatarBusy ? <Loader2 size={12} className="animate-spin" /> : <Pencil size={12} />}
+            {avatarBusy ? <span className="h-3 w-3 rounded-sm bg-current/35 animate-pulse" /> : <Pencil size={12} />}
             <input type="file" accept="image/*" className="hidden" disabled={avatarBusy} onChange={onPickAvatar} />
           </label>
         </div>
@@ -1289,7 +1289,7 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
             {isInstalling && <div className="absolute inset-y-0 left-0 bg-white/20 transition-all duration-150" style={{ width: `${installPct}%` }} />}
             <span className="relative flex items-center gap-2">
               {isInstalling
-                ? <><Loader2 size={16} className="animate-spin" /> {installPct}%</>
+                ? <span>{installPct}%</span>
                 : (parseFloat(app.price) || 0) > 0 && !owned
                   ? <><Lock size={16} /> Buy · {formatPrice(app.price)}</>
                   : <><Download size={17} strokeWidth={2.3} /> Install</>}
@@ -1371,6 +1371,20 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
           )}
 
           <div className="space-y-4">
+            {loadingDetail && (
+              <div role="status" aria-label="Loading reviews" className="space-y-4">
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className={`pb-4 border-b ${border}`}>
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <SkeletonBlock dark={dark} className="w-8 h-8 rounded-full" />
+                      <SkeletonBlock dark={dark} className="h-2.5 w-24" />
+                    </div>
+                    <SkeletonBlock dark={dark} className="h-3 w-3/4 ml-10" />
+                  </div>
+                ))}
+                <span className="sr-only">Loading reviews…</span>
+              </div>
+            )}
             {!loadingDetail && reviews.length === 0 && <p className={`text-[13px] ${subtext}`}>No reviews yet — be the first!</p>}
             {reviews.map((r) => (
               <div key={r.id} className={`pb-4 border-b ${border}`}>
@@ -1397,6 +1411,40 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
   );
 }
 
+
+function SkeletonBlock({ dark = false, className = '' }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`animate-pulse rounded-md ${dark ? 'bg-white/10' : 'bg-[#EAE3E0]'} ${className}`}
+    />
+  );
+}
+
+function AppGridSkeleton({ dark = false, count = 12, mobile = false }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading apps"
+      className={mobile
+        ? "grid grid-cols-3 gap-x-3 gap-y-5"
+        : "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5"}
+    >
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="nexa-app-card flex flex-col items-stretch" aria-hidden="true">
+          <SkeletonBlock dark={dark} className="w-full aspect-square max-w-[120px] mx-auto rounded-[22%]" />
+          <div className="mt-2.5 px-0.5 space-y-2">
+            <SkeletonBlock dark={dark} className="h-3 w-4/5" />
+            <SkeletonBlock dark={dark} className="h-2.5 w-3/5" />
+          </div>
+          <SkeletonBlock dark={dark} className="h-8 w-full mt-3 rounded-xl" />
+        </div>
+      ))}
+      <span className="sr-only">Loading apps…</span>
+    </div>
+  );
+}
+
 function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
   const fallbackTheme = cardThemes[index % cardThemes.length];
   const Icon = categoryIconMap[app.category] || Package;
@@ -1413,7 +1461,7 @@ function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
   const ratingCls = dark ? 'text-slate-300' : 'text-gray-700';
 
   const btnLabel = installing
-    ? <><Loader2 size={12} className="animate-spin" /> {pct}%</>
+    ? <span>{pct}%</span>
     : unlocked
       ? 'Install'
       : <><Lock size={11} /> {price.toFixed(2)}</>;
@@ -1876,9 +1924,7 @@ function DesktopApp({
             {libraryViews.includes(view) && (
               <div>
                 <h2 className={`text-[19px] font-extrabold ${hx} mb-5 capitalize`}>{view}</h2>
-                {view === 'wishlist' && wishlistLoading && (
-                  <p className="text-center py-16 text-gray-400 text-sm">Loading your wishlist…</p>
-                )}
+                {view === 'wishlist' && wishlistLoading && <AppGridSkeleton dark={dark} count={6} />}
                 {view === 'wishlist' && !wishlistLoading && wishlistApps.length > 0 && (
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
                     {wishlistApps.map((app, i) => (
@@ -1914,7 +1960,7 @@ function DesktopApp({
               </div>
             )}
 
-            {loading && view !== 'categories' && view !== 'profile' && <p className="text-center py-16 text-gray-400 text-sm">Loading apps…</p>}
+            {loading && view !== 'categories' && view !== 'profile' && <AppGridSkeleton dark={dark} count={12} />}
             {!loading && filteredApps.length === 0 && !libraryViews.includes(view) && view !== 'profile' && <p className="text-center py-16 text-gray-400 text-sm">No apps found</p>}
           </div>
 
@@ -2255,9 +2301,7 @@ function MobileApp({
           <button onClick={() => setView('library')} className="text-[#7A263A] text-[12.5px] font-semibold mb-3 flex items-center gap-1">
             <ChevronRight size={14} strokeWidth={2.5} className="rotate-180" /> Library
           </button>
-          {view === 'wishlist' && wishlistLoading && (
-            <p className="text-center py-10 text-gray-500 text-sm">Loading your wishlist…</p>
-          )}
+          {view === 'wishlist' && wishlistLoading && <AppGridSkeleton dark={dark} count={6} mobile />}
           {view === 'wishlist' && !wishlistLoading && wishlistApps.length > 0 && (
             <div className="grid grid-cols-3 gap-x-3 gap-y-5">
               {wishlistApps.map((app, i) => (
@@ -2316,7 +2360,7 @@ function MobileApp({
         </div>
       )}
 
-      {loading && view === 'home' && <p className="text-center py-10 text-gray-500 text-sm">Loading apps…</p>}
+      {loading && view === 'home' && <AppGridSkeleton dark={dark} count={6} mobile />}
       {!loading && filteredApps.length === 0 && !libraryDetailViews.includes(view) && view !== 'library' && view !== 'profile' && <p className="text-center py-10 text-gray-500 text-sm">No apps found</p>}
 
       <div className="h-8" />
