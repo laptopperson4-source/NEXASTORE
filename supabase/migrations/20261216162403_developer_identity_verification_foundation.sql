@@ -156,13 +156,13 @@ grant update(representative_full_name,representative_title) on public.developer_
 -- RLS helper functions must exist before policies that call them.
 create or replace function private.is_active_organization_member(p_organization_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $ select exists(select 1 from public.organization_members m where m.organization_id=p_organization_id
- and m.user_id=(select auth.uid()) and m.membership_status='active'); $;
+as $helper$ select exists(select 1 from public.organization_members m where m.organization_id=p_organization_id
+ and m.user_id=(select auth.uid()) and m.membership_status='active'); $helper$;
 create or replace function private.is_organization_manager(p_organization_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $ select exists(select 1 from public.organization_members m where m.organization_id=p_organization_id
+as $helper$ select exists(select 1 from public.organization_members m where m.organization_id=p_organization_id
  and m.user_id=(select auth.uid()) and m.membership_status='active'
- and m.membership_role in ('owner','manager')); $;
+ and m.membership_role in ('owner','manager')); $helper$;
 
 drop policy if exists developer_profiles_admin_all on public.developer_profiles;
 create policy developer_profiles_admin_all on public.developer_profiles for all to authenticated
