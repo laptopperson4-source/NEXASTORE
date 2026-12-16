@@ -75,6 +75,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [createdInvite, setCreatedInvite] = useState(null);
   const [orgCreate, setOrgCreate] = useState({ display_name: '', legal_name: '', country_code: '' });
   const [adminOrganizations, setAdminOrganizations] = useState([]);
+  const [adminDeveloperProfiles, setAdminDeveloperProfiles] = useState([]);
+  const [adminAuditLogs, setAdminAuditLogs] = useState([]);
 
   const panel = dark ? 'bg-white/[0.045] border-white/10' : 'bg-white border-[#eadfe1]';
   const heading = dark ? 'text-white' : 'text-[#2b1720]';
@@ -118,12 +120,16 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       setEvidence(ownEvidence || []);
 
       if (admin) {
-        const [queue, orgs] = await Promise.all([
+        const [queue, orgs, developerRows, auditRows] = await Promise.all([
           selectRows('developer_verifications', 'verification_status=in.(pending,in_review,needs_more_info)&select=*&order=submitted_at.asc', token),
           selectRows('developer_organizations', 'select=id,display_name,legal_name,country_code,account_status,registration_status,registration_number,registered_address&order=created_at.desc', token),
+          selectRows('developer_profiles', 'select=user_id,display_name,legal_full_name,country_code,account_status,created_at&order=created_at.desc', token),
+          selectRows('developer_audit_logs', 'select=id,actor_id,event_type,subject_type,subject_id,metadata,occurred_at&order=occurred_at.desc&limit=25', token),
         ]);
         setAdminQueue(queue || []);
         setAdminOrganizations(orgs || []);
+        setAdminDeveloperProfiles(developerRows || []);
+        setAdminAuditLogs(auditRows || []);
         const ids = (queue || []).map(v => v.id);
         const rows = ids.length ? await selectRows('developer_verification_evidence', `verification_id=in.(${ids.join(',')})&select=*&order=created_at.asc`, token).catch(() => []) : [];
         setAdminEvidence(Object.fromEntries(ids.map(id => [id, rows.filter(e => e.verification_id === id)])));
@@ -407,13 +413,36 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
             {adminQueue.map(item => {
               const docs = adminEvidence[item.id] || [];
               const org = adminOrganizations.find(o => o.id === item.organization_id);
+              const applicant = item.subject_type === 'individual'
+                ? adminDeveloperProfiles.find(p => p.user_id === item.developer_user_id)
+                : null;
               return <div key={item.id} className={`rounded-xl border p-4 space-y-3 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
-                <div className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${heading}`}>{item.subject_type === 'individual' ? 'Individual developer' : (org?.display_name || 'Organisation')}</span>{item.subject_type === 'organization' && <span className={`text-xs ${muted}`}>{item.representative_full_name || 'Representative not supplied'}{item.representative_title ? ` · ${item.representative_title}` : ''}</span>}<span className={`text-xs px-2.5 py-1 rounded-full ${statusTone(item.verification_status)}`}>{niceStatus(item.verification_status)}</span><span className={`text-xs ml-auto ${muted}`}>{new Date(item.submitted_at).toLocaleDateString()}</span></div>
+                <div className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${heading}`}>{item.subject_type === 'individual' ? (applicant?.legal_full_name || applicant?.display_name || 'Individual developer') : (org?.display_name || 'Organisation')}</span>{item.subject_type === 'organization' && <span className={`text-xs ${muted}`}>{org?.legal_name || ''} · {org?.country_code || 'Country not supplied'} · {org?.registration_status === 'registered' ? 'Registered' : 'Unregistered studio'} · {item.representative_full_name || 'Representative not supplied'}{item.representative_title ? ` · ${item.representative_title}` : ''}</span>}{item.subject_type === 'individual' && <span className={`text-xs ${muted}`}>{applicant?.country_code || 'Country not supplied'} · {applicant?.display_name || ''}</span>}<span className={`text-xs px-2.5 py-1 rounded-full ${statusTone(item.verification_status)}`}>{niceStatus(item.verification_status)}</span><span className={`text-xs ml-auto ${muted}`}>{new Date(item.submitted_at).toLocaleDateString()}</span></div>
                 <div className="flex flex-wrap gap-2">{docs.map(doc => <button key={doc.id} onClick={() => openEvidence(doc)} className="inline-flex items-center gap-2 text-xs rounded-lg border px-3 py-2"><FileText size={14}/>{doc.evidence_type.replaceAll('_',' ')}<ExternalLink size={12}/></button>)}</div>
                 <textarea className={field} rows={2} placeholder="Reviewer notes (optional)" value={reviewNotes[item.id] || ''} onChange={e => setReviewNotes(o => ({...o,[item.id]:e.target.value}))}/>
                 <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => review(item,'verified')} className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold">Verify</button><button disabled={busy} onClick={() => review(item,'needs_more_info')} className="rounded-lg bg-amber-100 text-amber-900 px-3 py-2 text-xs font-semibold">Request more information</button><button disabled={busy} onClick={() => review(item,'rejected')} className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-xs font-semibold">Reject</button></div>
               </div>;
             })}
+          </div>
+          <div className="border-t border-current/10 pt-4 space-y-3">
+            <h3 className={`font-semibold ${heading}`}>Developer accounts <span className={`text-xs font-normal ${muted}`}>({adminDeveloperProfiles.length})</span></h3>
+            {adminDeveloperProfiles.length === 0 && <p className={`text-sm ${muted}`}>No individual developer accounts yet.</p>}
+            <div className="grid md:grid-cols-2 gap-2">
+              {adminDeveloperProfiles.map(developerAccount => <div key={developerAccount.user_id} className={`rounded-xl border p-3 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
+                <div className="flex items-start justify-between gap-2"><div><p className={`text-sm font-semibold ${heading}`}>{developerAccount.legal_full_name || developerAccount.display_name}</p><p className={`text-xs mt-1 ${muted}`}>{developerAccount.display_name} · {developerAccount.country_code || 'Country not supplied'}</p></div><span className={`text-[11px] rounded-full px-2 py-1 ${statusTone(developerAccount.account_status)}`}>{niceStatus(developerAccount.account_status)}</span></div>
+              </div>)}
+            </div>
+          </div>
+          <div className="border-t border-current/10 pt-4 space-y-3">
+            <h3 className={`font-semibold ${heading}`}>Recent audit activity <span className={`text-xs font-normal ${muted}`}>(latest {adminAuditLogs.length})</span></h3>
+            {adminAuditLogs.length === 0 && <p className={`text-sm ${muted}`}>No audit events recorded yet.</p>}
+            <div className="space-y-2">
+              {adminAuditLogs.map(event => <div key={event.id} className="flex flex-wrap items-start gap-2 text-xs border-b border-current/10 pb-2">
+                <span className={`font-semibold ${heading}`}>{event.event_type.replaceAll('_',' ').replaceAll('.',' · ')}</span>
+                <span className={muted}>{event.subject_type || 'Platform'}{event.subject_id ? ` · ${event.subject_id}` : ''}</span>
+                <span className={`ml-auto ${muted}`}>{new Date(event.occurred_at).toLocaleString()}</span>
+              </div>)}
+            </div>
           </div>
         </section>
       )}
