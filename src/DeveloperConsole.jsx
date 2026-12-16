@@ -1,0 +1,463 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X } from 'lucide-react';
+
+const SUPABASE_URL = 'https://mapswtriwoxlscjdakpk.supabase.co';
+const REST = `${SUPABASE_URL}/rest/v1`;
+const STORAGE = `${SUPABASE_URL}/storage/v1`;
+const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1hcHN3dHJpd294bHNjamRha3BrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2MDM4MDEsImV4cCI6MjEwMTE3OTgwMX0.jkQtVSMwjzkB9NI1txeuk-RTCrxAJX_RXEyNqcdoewY';
+const BUCKET = 'nexastore-verification';
+const MAX_FILE = 10 * 1024 * 1024;
+const ACCEPTED = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
+async function api(path, token, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      apikey: ANON_KEY,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.body && !(options.body instanceof Blob || options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+  if (!response.ok) {
+    const message = data?.message || data?.msg || data?.error_description || data?.error || (typeof data === 'string' ? data : 'Request failed');
+    throw new Error(String(message).slice(0, 260));
+  }
+  return data;
+}
+
+const selectRows = (table, query, token) => api(`${REST}/${table}?${query}`, token);
+const insertRows = (table, body, token) => api(`${REST}/${table}`, token, { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body) });
+const updateRows = (table, query, body, token) => api(`${REST}/${table}?${query}`, token, { method: 'PATCH', body: JSON.stringify(body) });
+const rpc = (name, args, token) => api(`${REST}/rpc/${name}`, token, { method: 'POST', body: JSON.stringify(args || {}) });
+
+function statusTone(status) {
+  if (status === 'verified' || status === 'active') return 'bg-emerald-50 text-emerald-700';
+  if (status === 'rejected' || status === 'suspended') return 'bg-red-50 text-red-700';
+  if (status === 'needs_more_info') return 'bg-amber-50 text-amber-800';
+  if (status === 'in_review') return 'bg-blue-50 text-blue-700';
+  return 'bg-gray-100 text-gray-600';
+}
+function niceStatus(status) {
+  return String(status || 'not_started').replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+function safeName(name) {
+  return String(name || 'evidence').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-100) || 'evidence';
+}
+function fileId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export default function DeveloperConsole({ session, profile, onOpenAuth, dark = false, showToast }) {
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [developer, setDeveloper] = useState(null);
+  const [organizations, setOrganizations] = useState([]);
+  const [memberships, setMemberships] = useState([]);
+  const [verifications, setVerifications] = useState([]);
+  const [evidence, setEvidence] = useState([]);
+  const [subject, setSubject] = useState('individual');
+  const [organizationId, setOrganizationId] = useState('');
+  const [form, setForm] = useState({ legal_full_name: '', phone_number: '', country_code: '' });
+  const [orgForm, setOrgForm] = useState({ legal_name: '', country_code: '', registration_status: 'registered', registration_number: '', registered_address: '' });
+  const [files, setFiles] = useState({});
+  const [adminQueue, setAdminQueue] = useState([]);
+  const [adminEvidence, setAdminEvidence] = useState({});
+  const [reviewNotes, setReviewNotes] = useState({});
+  const [inviteForm, setInviteForm] = useState({ email: '', type: 'individual', organization_id: '', role: 'member' });
+  const [createdInvite, setCreatedInvite] = useState(null);
+  const [orgCreate, setOrgCreate] = useState({ display_name: '', legal_name: '', country_code: '' });
+  const [adminOrganizations, setAdminOrganizations] = useState([]);
+
+  const panel = dark ? 'bg-white/[0.045] border-white/10' : 'bg-white border-[#eadfe1]';
+  const heading = dark ? 'text-white' : 'text-[#2b1720]';
+  const muted = dark ? 'text-slate-400' : 'text-[#75666a]';
+  const field = `w-full rounded-xl border px-3.5 py-3 text-sm outline-none focus:ring-2 focus:ring-[#7A263A]/20 focus:border-[#7A263A] ${dark ? 'bg-[#111827] border-white/10 text-white placeholder:text-slate-500' : 'bg-white border-[#e5dadd] text-[#2b1720]'}`;
+  const token = session;
+
+  const load = useCallback(async () => {
+    if (!token || !profile?.id) { setLoading(false); return; }
+    setLoading(true); setError('');
+    try {
+      const adminResult = await rpc('is_platform_admin', {}, token).catch(() => false);
+      const admin = adminResult === true;
+      setIsAdmin(admin);
+
+      const [developerRows, memberRows] = await Promise.all([
+        selectRows('developer_profiles', `user_id=eq.${profile.id}&select=*&limit=1`, token),
+        selectRows('organization_members', `user_id=eq.${profile.id}&membership_status=eq.active&select=organization_id,membership_role,membership_status`, token).catch(() => []),
+      ]);
+      const dev = developerRows?.[0] || null;
+      setDeveloper(dev);
+      setForm({
+        legal_full_name: dev?.legal_full_name || '',
+        phone_number: dev?.phone_number || '',
+        country_code: dev?.country_code || '',
+      });
+      setMemberships(memberRows || []);
+
+      const managerIds = (memberRows || []).filter(m => ['owner','manager'].includes(m.membership_role)).map(m => m.organization_id);
+      const orgIds = [...new Set((memberRows || []).map(m => m.organization_id).filter(Boolean))];
+      const [orgRows, personalVerificationRows, orgVerificationGroups] = await Promise.all([
+        orgIds.length ? selectRows('developer_organizations', `id=in.(${orgIds.join(',')})&select=*`, token) : [],
+        dev ? selectRows('developer_verifications', `developer_user_id=eq.${profile.id}&select=*&order=created_at.desc`, token) : [],
+        Promise.all(managerIds.map(id => selectRows('developer_verifications', `organization_id=eq.${id}&select=*&order=created_at.desc`, token).catch(() => []))),
+      ]);
+      setOrganizations((orgRows || []).filter(o => managerIds.includes(o.id)));
+      const ownVerifications = [...(personalVerificationRows || []), ...orgVerificationGroups.flat()];
+      setVerifications(ownVerifications.sort((a,b) => new Date(b.created_at) - new Date(a.created_at)));
+      const ownIds = ownVerifications.map(v => v.id);
+      const ownEvidence = ownIds.length ? await selectRows('developer_verification_evidence', `verification_id=in.(${ownIds.join(',')})&select=*&order=created_at.desc`, token).catch(() => []) : [];
+      setEvidence(ownEvidence || []);
+
+      if (admin) {
+        const [queue, orgs] = await Promise.all([
+          selectRows('developer_verifications', 'verification_status=in.(pending,in_review,needs_more_info)&select=*&order=submitted_at.asc', token),
+          selectRows('developer_organizations', 'select=id,display_name,legal_name,country_code,account_status,registration_status,registration_number,registered_address&order=created_at.desc', token),
+        ]);
+        setAdminQueue(queue || []);
+        setAdminOrganizations(orgs || []);
+        const ids = (queue || []).map(v => v.id);
+        const rows = ids.length ? await selectRows('developer_verification_evidence', `verification_id=in.(${ids.join(',')})&select=*&order=created_at.asc`, token).catch(() => []) : [];
+        setAdminEvidence(Object.fromEntries(ids.map(id => [id, rows.filter(e => e.verification_id === id)])));
+      }
+    } catch (e) {
+      setError(e.message || 'Could not load the Developer Console.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token, profile?.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!token || !profile?.id || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const invite = params.get('developer_invite');
+    if (!invite) return;
+    let cancelled = false;
+    (async () => {
+      setBusy(true); setError('');
+      try {
+        await rpc('accept_developer_invitation', { p_invitation_token: invite }, token);
+        if (!cancelled) {
+          setNotice('Developer invitation accepted. Complete your profile and verification below.');
+          const url = new URL(window.location.href);
+          url.searchParams.delete('developer_invite');
+          window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+          await load();
+        }
+      } catch (e) {
+        if (!cancelled) setError(e.message || 'This invitation could not be accepted.');
+      } finally { if (!cancelled) setBusy(false); }
+    })();
+    return () => { cancelled = true; };
+  }, [token, profile?.id, load]);
+
+  const activeOrganization = useMemo(() => organizations.find(o => o.id === organizationId) || organizations[0] || null, [organizations, organizationId]);
+  const currentVerification = useMemo(() => {
+    const rows = verifications.filter(v => subject === 'individual'
+      ? v.subject_type === 'individual'
+      : v.subject_type === 'organization' && v.organization_id === (activeOrganization?.id || organizationId));
+    return rows.find(v => ['pending','needs_more_info'].includes(v.verification_status)) || rows[0] || null;
+  }, [verifications, subject, activeOrganization, organizationId]);
+  const currentEvidence = evidence.filter(e => e.verification_id === currentVerification?.id);
+  const canEditEvidence = !currentVerification || ['pending','needs_more_info'].includes(currentVerification.verification_status);
+
+  const setField = (key, value) => setForm(old => ({ ...old, [key]: value }));
+  const setOrgField = (key, value) => setOrgForm(old => ({ ...old, [key]: value }));
+
+  const saveDeveloperDetails = async () => {
+    if (!form.legal_full_name.trim() || !form.country_code.trim()) throw new Error('Legal full name and country are required.');
+    await updateRows('developer_profiles', `user_id=eq.${profile.id}`, {
+      legal_full_name: form.legal_full_name.trim(),
+      phone_number: form.phone_number.trim() || null,
+      country_code: form.country_code.trim().toUpperCase(),
+    }, token);
+  };
+
+  const saveOrganizationDetails = async () => {
+    if (!activeOrganization) throw new Error('Choose an organisation first.');
+    if (!orgForm.legal_name.trim() || !orgForm.country_code.trim()) throw new Error('Organisation legal name and country are required.');
+    await updateRows('developer_organizations', `id=eq.${activeOrganization.id}`, {
+      legal_name: orgForm.legal_name.trim(),
+      country_code: orgForm.country_code.trim().toUpperCase(),
+      registration_status: orgForm.registration_status,
+      registration_number: orgForm.registration_number.trim() || null,
+      registered_address: orgForm.registered_address.trim() || null,
+    }, token);
+  };
+
+  const uploadEvidence = async (verificationId, type, file) => {
+    if (!ACCEPTED.includes(file.type)) throw new Error('Use a PDF, JPEG, PNG or WebP document.');
+    if (file.size <= 0 || file.size > MAX_FILE) throw new Error('Each document must be between 1 byte and 10 MB.');
+    const path = `${profile.id}/${verificationId}/${fileId()}_${safeName(file.name)}`;
+    await api(`${STORAGE}/object/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`, token, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type, 'x-upsert': 'false' },
+      body: file,
+    });
+    try {
+      await insertRows('developer_verification_evidence', {
+        verification_id: verificationId,
+        uploaded_by: profile.id,
+        evidence_type: type,
+        object_path: path,
+        original_filename: file.name.slice(0,255),
+        content_type: file.type,
+        size_bytes: file.size,
+      }, token);
+    } catch (e) {
+      await api(`${STORAGE}/object/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`, token, { method: 'DELETE' }).catch(() => {});
+      throw e;
+    }
+  };
+
+  const submitVerification = async () => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      if (subject === 'individual') {
+        await saveDeveloperDetails();
+      } else {
+        await saveOrganizationDetails();
+      }
+      let verificationId = currentVerification && ['pending','needs_more_info'].includes(currentVerification.verification_status)
+        ? currentVerification.id : null;
+      if (!verificationId) {
+        const row = {
+          subject_type: subject,
+          developer_user_id: subject === 'individual' ? profile.id : null,
+          organization_id: subject === 'organization' ? activeOrganization?.id : null,
+          verification_status: 'pending',
+          evidence_manifest: [],
+        };
+        const created = await insertRows('developer_verifications', row, token);
+        verificationId = created?.[0]?.id;
+        if (!verificationId) throw new Error('Could not create a verification request.');
+      }
+      const required = subject === 'individual'
+        ? ['individual_identity']
+        : ['representative_identity','authority_proof', ...(activeOrganization?.registration_status === 'registered' ? ['organisation_registration'] : [])];
+      const existingTypes = new Set((currentEvidence || []).map(e => e.evidence_type));
+      for (const type of required) {
+        const file = files[type];
+        if (file) {
+          await uploadEvidence(verificationId, type, file);
+          existingTypes.add(type);
+        }
+      }
+      if (files.address_proof) await uploadEvidence(verificationId, 'address_proof', files.address_proof);
+      const missing = required.filter(type => !existingTypes.has(type));
+      if (missing.length) throw new Error('Missing required evidence: ' + missing.map(t => t.replaceAll('_',' ')).join(', '));
+      await rpc('submit_developer_verification', { p_verification_id: verificationId }, token);
+      setFiles({});
+      setNotice('Your verification request has been submitted for NexaPulse review.');
+      await load();
+    } catch (e) {
+      setError(e.message || 'Could not submit verification.');
+      await load();
+    } finally { setBusy(false); }
+  };
+
+  const createOrganization = async () => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      if (!orgCreate.display_name.trim() || !orgCreate.legal_name.trim() || !orgCreate.country_code.trim()) {
+        throw new Error('Display name, legal name and country are required.');
+      }
+      await rpc('create_developer_organization', {
+        p_display_name: orgCreate.display_name.trim(),
+        p_legal_name: orgCreate.legal_name.trim(),
+        p_website_url: null,
+        p_country_code: orgCreate.country_code.trim().toUpperCase(),
+      }, token);
+      setOrgCreate({ display_name: '', legal_name: '', country_code: '' });
+      setNotice('Organisation created. You can now complete its verification.');
+      await load();
+    } catch (e) { setError(e.message || 'Could not create organisation.'); }
+    finally { setBusy(false); }
+  };
+
+  const createInvitation = async () => {
+    setBusy(true); setError(''); setCreatedInvite(null);
+    try {
+      if (!inviteForm.email.trim()) throw new Error('Enter the invitee email address.');
+      if (inviteForm.type === 'organization_member' && !inviteForm.organization_id) throw new Error('Choose an organisation.');
+      const result = await rpc('create_developer_invitation', {
+        p_invitee_email: inviteForm.email.trim(),
+        p_invitation_type: inviteForm.type,
+        p_organization_id: inviteForm.type === 'organization_member' ? inviteForm.organization_id : null,
+        p_organization_role: inviteForm.type === 'organization_member' ? inviteForm.role : null,
+        p_expires_in_hours: 168,
+      }, token);
+      const row = Array.isArray(result) ? result[0] : result;
+      if (!row?.invitation_token) throw new Error('Invitation created but no one-time token was returned.');
+      const url = `${window.location.origin}/?developer_invite=${encodeURIComponent(row.invitation_token)}`;
+      setCreatedInvite({ url, expires_at: row.expires_at, email: inviteForm.email.trim() });
+      setInviteForm(old => ({ ...old, email: '' }));
+      await load();
+    } catch (e) { setError(e.message || 'Could not create invitation.'); }
+    finally { setBusy(false); }
+  };
+
+  const review = async (item, decision) => {
+    setBusy(true); setError('');
+    try {
+      await rpc('review_developer_verification', {
+        p_verification_id: item.id,
+        p_decision: decision,
+        p_reviewer_notes: reviewNotes[item.id] || null,
+      }, token);
+      setNotice(`Verification marked ${niceStatus(decision).toLowerCase()}.`);
+      await load();
+    } catch (e) { setError(e.message || 'Could not update verification.'); }
+    finally { setBusy(false); }
+  };
+
+  const openEvidence = async (item) => {
+    try {
+      const path = item.object_path.split('/').map(encodeURIComponent).join('/');
+      const response = await fetch(`${STORAGE}/object/authenticated/${BUCKET}/${path}`, {
+        headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Evidence file could not be opened.');
+      const blobUrl = URL.createObjectURL(await response.blob());
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (e) { setError(e.message || 'Could not open evidence.'); }
+  };
+
+  if (!session || !profile?.id) {
+    return <div className={`max-w-3xl mx-auto p-6 rounded-2xl border ${panel}`}><h2 className={`text-xl font-bold ${heading}`}>Developer Console</h2><p className={`text-sm mt-2 ${muted}`}>Sign in to access developer tools and invitations.</p><button onClick={onOpenAuth} className="mt-4 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold">Sign in</button></div>;
+  }
+
+  if (loading) return <div className={`max-w-5xl mx-auto p-6 ${muted}`}>Loading Developer Console…</div>;
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 md:px-0 py-5 space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><p className="text-xs font-bold uppercase tracking-[.12em] text-[#7A263A]">NexaStore · NexaPulse</p><h1 className={`text-2xl md:text-3xl font-bold mt-1 ${heading}`}>Developer Console</h1><p className={`text-sm mt-2 ${muted}`}>Developer identity, organisation verification and publishing eligibility.</p></div>
+        <button onClick={load} className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${panel} ${heading}`}><RefreshCw size={15}/> Refresh</button>
+      </div>
+      {error && <div className="rounded-xl border border-red-200 bg-red-50 text-red-800 px-4 py-3 text-sm flex gap-2"><AlertCircle size={17} className="shrink-0 mt-0.5"/>{error}</div>}
+      {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 px-4 py-3 text-sm flex gap-2"><CheckCircle2 size={17} className="shrink-0 mt-0.5"/>{notice}</div>}
+
+      {isAdmin && (
+        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+          <div className="flex items-center gap-2"><ShieldCheck size={19} className="text-[#7A263A]"/><h2 className={`font-bold text-lg ${heading}`}>Platform administration</h2><span className="ml-auto text-xs rounded-full px-2.5 py-1 bg-[#F4E9EB] text-[#7A263A]">Administrator</span></div>
+          <div className="grid md:grid-cols-2 gap-5">
+            <div className="space-y-3">
+              <h3 className={`font-semibold ${heading}`}>Create developer invitation</h3>
+              <input className={field} type="email" placeholder="Developer email address" value={inviteForm.email} onChange={e => setInviteForm(o => ({...o,email:e.target.value}))}/>
+              <select className={field} value={inviteForm.type} onChange={e => setInviteForm(o => ({...o,type:e.target.value}))}>
+                <option value="individual">Individual developer</option><option value="organization_member">Organisation member</option>
+              </select>
+              {inviteForm.type === 'organization_member' && <>
+                <select className={field} value={inviteForm.organization_id} onChange={e => setInviteForm(o => ({...o,organization_id:e.target.value}))}>
+                  <option value="">Choose organisation</option>{adminOrganizations.map(o => <option key={o.id} value={o.id}>{o.display_name} · {o.legal_name}</option>)}
+                </select>
+                <select className={field} value={inviteForm.role} onChange={e => setInviteForm(o => ({...o,role:e.target.value}))}>
+                  <option value="owner">Owner</option><option value="manager">Manager</option><option value="member">Member</option>
+                </select>
+              </>}
+              <button disabled={busy} onClick={createInvitation} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={15}/> Create invitation</button>
+              {createdInvite && <div className="rounded-xl bg-[#F4E9EB] p-3 text-sm text-[#4b202d] space-y-2"><p className="font-semibold">Invitation created for {createdInvite.email}</p><p className="text-xs">Expires: {new Date(createdInvite.expires_at).toLocaleString()}</p><div className="break-all text-xs">{createdInvite.url}</div><button onClick={() => navigator.clipboard?.writeText(createdInvite.url)} className="inline-flex items-center gap-2 font-semibold"><Copy size={14}/> Copy invitation link</button></div>}
+            </div>
+            <div className="space-y-3">
+              <h3 className={`font-semibold ${heading}`}>Create organisation record</h3>
+              <input className={field} placeholder="Public organisation name" value={orgCreate.display_name} onChange={e => setOrgCreate(o => ({...o,display_name:e.target.value}))}/>
+              <input className={field} placeholder="Registered legal name" value={orgCreate.legal_name} onChange={e => setOrgCreate(o => ({...o,legal_name:e.target.value}))}/>
+              <input className={field} maxLength={2} placeholder="Country code (e.g. US, GB)" value={orgCreate.country_code} onChange={e => setOrgCreate(o => ({...o,country_code:e.target.value.toUpperCase()}))}/>
+              <button disabled={busy} onClick={createOrganization} className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> Create organisation</button>
+              <p className={`text-xs leading-relaxed ${muted}`}>Create the organisation record first, then issue an Owner invitation from the invitation form.</p>
+            </div>
+          </div>
+          <div className="border-t border-current/10 pt-4 space-y-3">
+            <h3 className={`font-semibold ${heading}`}>Verification review queue <span className={`text-xs font-normal ${muted}`}>({adminQueue.length})</span></h3>
+            {adminQueue.length === 0 && <p className={`text-sm ${muted}`}>No verification requests are waiting for review.</p>}
+            {adminQueue.map(item => {
+              const docs = adminEvidence[item.id] || [];
+              const org = adminOrganizations.find(o => o.id === item.organization_id);
+              return <div key={item.id} className={`rounded-xl border p-4 space-y-3 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
+                <div className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${heading}`}>{item.subject_type === 'individual' ? 'Individual developer' : (org?.display_name || 'Organisation')}</span><span className={`text-xs px-2.5 py-1 rounded-full ${statusTone(item.verification_status)}`}>{niceStatus(item.verification_status)}</span><span className={`text-xs ml-auto ${muted}`}>{new Date(item.submitted_at).toLocaleDateString()}</span></div>
+                <div className="flex flex-wrap gap-2">{docs.map(doc => <button key={doc.id} onClick={() => openEvidence(doc)} className="inline-flex items-center gap-2 text-xs rounded-lg border px-3 py-2"><FileText size={14}/>{doc.evidence_type.replaceAll('_',' ')}<ExternalLink size={12}/></button>)}</div>
+                <textarea className={field} rows={2} placeholder="Reviewer notes (optional)" value={reviewNotes[item.id] || ''} onChange={e => setReviewNotes(o => ({...o,[item.id]:e.target.value}))}/>
+                <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => review(item,'verified')} className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold">Verify</button><button disabled={busy} onClick={() => review(item,'needs_more_info')} className="rounded-lg bg-amber-100 text-amber-900 px-3 py-2 text-xs font-semibold">Request more information</button><button disabled={busy} onClick={() => review(item,'rejected')} className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-xs font-semibold">Reject</button></div>
+              </div>;
+            })}
+          </div>
+        </section>
+      )}
+
+      {!isAdmin && !developer && (
+        <section className={`rounded-2xl border p-6 ${panel}`}><div className="flex items-center gap-3"><ShieldCheck className="text-[#7A263A]" size={24}/><h2 className={`text-lg font-bold ${heading}`}>Invitation required</h2></div><p className={`text-sm mt-2 leading-relaxed ${muted}`}>NexaStore developer access is invitation-only. Ask a NexaPulse administrator to send an invitation to {profile.email || 'your verified email address'}. Open the invitation link while signed in with that same email address.</p></section>
+      )}
+
+      {developer && (
+        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+          <div className="flex items-center gap-2"><UserRound size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Individual developer profile</h2><span className={`ml-auto text-xs rounded-full px-2.5 py-1 ${statusTone(developer.account_status)}`}>{niceStatus(developer.account_status)}</span></div>
+          <div className="grid md:grid-cols-2 gap-3">
+            <label className={`text-xs font-semibold ${muted}`}>Legal full name<input className={`${field} mt-1.5`} value={form.legal_full_name} onChange={e => setField('legal_full_name',e.target.value)} placeholder="Name as shown on identity document"/></label>
+            <label className={`text-xs font-semibold ${muted}`}>Country code<input className={`${field} mt-1.5`} maxLength={2} value={form.country_code} onChange={e => setField('country_code',e.target.value.toUpperCase())} placeholder="e.g. US, GB, NG"/></label>
+            <label className={`text-xs font-semibold ${muted}`}>Phone number (recommended)<input className={`${field} mt-1.5`} type="tel" value={form.phone_number} onChange={e => setField('phone_number',e.target.value)} placeholder="Include country code"/></label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2"><button disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await saveDeveloperDetails();setNotice('Developer profile saved.');await load();}catch(e){setError(e.message)}finally{setBusy(false)}}} className="rounded-xl border px-4 py-2.5 text-sm font-semibold">Save profile details</button></div>
+        </section>
+      )}
+
+      {organizations.length > 0 && (
+        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+          <div className="flex items-center gap-2"><Building2 size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Your organisations</h2></div>
+          <select className={field} value={activeOrganization?.id || ''} onChange={e => {setOrganizationId(e.target.value);const org=organizations.find(o=>o.id===e.target.value);if(org)setOrgForm({legal_name:org.legal_name||'',country_code:org.country_code||'',registration_status:org.registration_status||'registered',registration_number:org.registration_number||'',registered_address:org.registered_address||''});}}>
+            {organizations.map(o=><option key={o.id} value={o.id}>{o.display_name} · {o.legal_name}</option>)}
+          </select>
+          {activeOrganization && <>
+            <div className="grid md:grid-cols-2 gap-3">
+              <label className={`text-xs font-semibold ${muted}`}>Legal organisation name<input className={`${field} mt-1.5`} value={orgForm.legal_name || activeOrganization.legal_name || ''} onChange={e=>setOrgField('legal_name',e.target.value)}/></label>
+              <label className={`text-xs font-semibold ${muted}`}>Country code<input className={`${field} mt-1.5`} maxLength={2} value={orgForm.country_code || activeOrganization.country_code || ''} onChange={e=>setOrgField('country_code',e.target.value.toUpperCase())}/></label>
+              <label className={`text-xs font-semibold ${muted}`}>Registration status<select className={`${field} mt-1.5`} value={orgForm.registration_status || activeOrganization.registration_status || 'registered'} onChange={e=>setOrgField('registration_status',e.target.value)}><option value="registered">Registered organisation</option><option value="unregistered">Unregistered studio / business</option></select></label>
+              {orgForm.registration_status === 'registered' && <>
+                <label className={`text-xs font-semibold ${muted}`}>Registration number<input className={`${field} mt-1.5`} value={orgForm.registration_number} onChange={e=>setOrgField('registration_number',e.target.value)}/></label>
+                <label className={`text-xs font-semibold ${muted} md:col-span-2`}>Registered business address<input className={`${field} mt-1.5`} value={orgForm.registered_address} onChange={e=>setOrgField('registered_address',e.target.value)}/></label>
+              </>}
+            </div>
+            <button disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await saveOrganizationDetails();setNotice('Organisation details saved.');await load();}catch(e){setError(e.message)}finally{setBusy(false)}}} className="rounded-xl border px-4 py-2.5 text-sm font-semibold">Save organisation details</button>
+          </>}
+        </section>
+      )}
+
+      {(developer || organizations.length > 0) && (
+        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+          <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-2"><FileText size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Identity verification</h2></div><span className={`text-xs px-2.5 py-1 rounded-full ${statusTone(currentVerification?.verification_status)}`}>{niceStatus(currentVerification?.verification_status || 'not_started')}</span></div>
+          <div className="flex flex-wrap gap-2"><button onClick={()=>setSubject('individual')} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='individual'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Individual</button>{organizations.length>0&&<button onClick={()=>{setSubject('organization');if(!organizationId)setOrganizationId(organizations[0].id);}} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='organization'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Organisation</button>}</div>
+          {subject==='organization' && !activeOrganization && <p className={`text-sm ${muted}`}>You need an active organisation owner or manager membership to submit organisation verification.</p>}
+          {subject==='individual' && developer && <EvidenceUpload field={field} muted={muted} files={files} setFiles={setFiles} existing={currentEvidence} disabled={!canEditEvidence || busy} items={[{type:'individual_identity',label:'Government-issued identity document',required:true},{type:'address_proof',label:'Proof of address (optional)',required:false}]}/>}
+          {subject==='organization' && activeOrganization && <EvidenceUpload field={field} muted={muted} files={files} setFiles={setFiles} existing={currentEvidence} disabled={!canEditEvidence || busy} items={[...(activeOrganization.registration_status==='registered'?[{type:'organisation_registration',label:'Certificate of incorporation or equivalent',required:true}]:[]),{type:'representative_identity',label:'Representative government-issued ID',required:true},{type:'authority_proof',label:'Proof of authority to represent the organisation',required:true},{type:'address_proof',label:'Additional proof of registered address (optional)',required:false}]}/>}
+          {currentVerification && <p className={`text-xs ${muted}`}>Request created {new Date(currentVerification.created_at).toLocaleDateString()}. Existing evidence remains private and is visible only to the relevant organisation managers and NexaPulse reviewers.</p>}
+          {canEditEvidence && (subject==='individual'?!!developer:!!activeOrganization) && <button disabled={busy} onClick={submitVerification} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-5 py-3 text-sm font-semibold disabled:opacity-50"><Upload size={16}/>{busy?'Submitting…':'Submit for verification'}</button>}
+          {!canEditEvidence && currentVerification && <p className={`text-sm ${muted}`}>This request is {niceStatus(currentVerification.verification_status).toLowerCase()}. You can submit additional evidence if NexaPulse requests it.</p>}
+        </section>
+      )}
+      {isAdmin && <section className={`rounded-2xl border p-5 ${panel}`}><h3 className={`font-semibold ${heading}`}>Platform status</h3><p className={`text-sm mt-1 ${muted}`}>{adminOrganizations.length} organisation records · {adminQueue.length} verification requests awaiting action.</p><p className={`text-xs mt-2 ${muted}`}>Invitation links are single-use and expire after seven days. Send them only to the intended email address.</p></section>}
+    </div>
+  );
+}
+
+function EvidenceUpload({ items, files, setFiles, existing, disabled, field, muted }) {
+  return <div className="space-y-3">{items.map(item=>{
+    const saved=(existing||[]).filter(e=>e.evidence_type===item.type);
+    const file=files[item.type];
+    return <div key={item.type} className="rounded-xl border border-current/10 p-3 space-y-2">
+      <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">{item.label} {item.required&&<span className="text-[#7A263A]">*</span>}</p><p className={`text-xs mt-0.5 ${muted}`}>PDF, JPEG, PNG or WebP · maximum 10 MB</p></div>{saved.length>0&&<span className="text-[11px] text-emerald-700 bg-emerald-50 rounded-full px-2 py-1">{saved.length} uploaded</span>}</div>
+      {saved.map(doc=><p key={doc.id} className={`text-xs ${muted}`}>Stored securely: {doc.original_filename}</p>)}
+      {!disabled&&<div className="flex items-center gap-2"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={e=>setFiles(old=>({...old,[item.type]:e.target.files?.[0]||null}))} className="block w-full text-xs"/>{file&&<button type="button" onClick={()=>setFiles(old=>({...old,[item.type]:null}))} aria-label="Remove selected file"><X size={16}/></button>}</div>}
+      {file&&<p className="text-xs text-[#7A263A]">Selected: {file.name}</p>}
+    </div>;
+  })}</div>;
+}
