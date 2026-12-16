@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Lock, Pencil, MessageCircle, Settings } from 'lucide-react';
+import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Lock, Pencil, MessageCircle, Settings, Mail } from 'lucide-react';
 
 const SUPABASE_URL = "https://mapswtriwoxlscjdakpk.supabase.co";
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -213,6 +213,20 @@ async function sbSignIn(email, password) {
   if (!r.ok) {
     const err = await r.json().catch(() => ({}));
     throw new Error(err.error_description || err.msg || err.error || 'Sign in failed');
+  }
+  return r.json();
+}
+
+
+async function sbVerifySignupCode(email, token) {
+  const r = await fetch(`${AUTHAPI}/verify`, {
+    method: 'POST',
+    body: JSON.stringify({ email, token: String(token).replace(/\\D/g, ''), type: 'signup' }),
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error_description || err.msg || err.message || err.error || 'That code could not be verified');
   }
   return r.json();
 }
@@ -606,6 +620,9 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [pendingEmail, setPendingEmail] = useState('');
+  const [verificationCode, setVerificationCode] = useState(['', '', '', '', '']);
+  const [verificationState, setVerificationState] = useState('idle');
+  const codeRefs = useRef([]);
 
   useEffect(() => setMode(initialMode || 'signin'), [initialMode]);
 
@@ -615,8 +632,8 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
   const isVerification = mode === 'verify';
   const heading = dark ? 'text-white' : 'text-[#2B1720]';
   const muted = dark ? 'text-slate-400' : 'text-[#817177]';
-  const field = `w-full rounded-xl border px-4 py-3.5 text-[15px] outline-none transition-colors focus:border-[#7A263A] focus:ring-2 focus:ring-[#7A263A]/15 ${dark ? 'border-white/15 bg-white/[0.06] text-white placeholder:text-slate-500' : 'border-[#E7DEDA] bg-white text-[#2B1720] placeholder:text-[#A99BA0]'}`;
-  const label = `mb-1.5 block text-[12px] font-semibold ${dark ? 'text-slate-300' : 'text-[#55454A]'}`;
+  const field = \`w-full rounded-xl border px-4 py-3.5 text-[15px] text-[color:inherit] outline-none transition-colors focus:border-[#7A263A] focus:ring-2 focus:ring-[#7A263A]/15 \${dark ? 'border-white/15 bg-white/[0.06] text-white placeholder:text-slate-500' : 'border-[#E7DEDA] bg-white text-[#2B1720] placeholder:text-[#A99BA0]'}\`;
+  const label = \`mb-1.5 block text-[12px] font-semibold \${dark ? 'text-slate-300' : 'text-[#55454A]'}\`;
 
   const friendlyError = (err) => {
     const raw = String(err?.message || err || '').trim();
@@ -624,8 +641,8 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     if (/user already registered|already been registered/i.test(raw)) return 'An account may already exist for this email. Try signing in or reset the password.';
     if (/password.*(weak|at least|characters|length)|weakpassword/i.test(raw)) return 'Choose a stronger password. Use at least 8 characters and a mix of letters and numbers.';
     if (/rate limit|too many requests|email rate limit/i.test(raw)) return 'Too many attempts in a short time. Wait a little before trying again.';
-    if (/email not confirmed|not confirmed/i.test(raw)) return 'This email has not been confirmed yet. Check your inbox for the confirmation link.';
-    if (/expired|invalid.*token|token.*invalid/i.test(raw)) return 'This link is no longer valid. Request a new one and try again.';
+    if (/email not confirmed|not confirmed/i.test(raw)) return 'This email has not been confirmed yet. Enter the verification code sent to your inbox.';
+    if (/expired|invalid.*token|token.*invalid|invalid.*otp|otp.*invalid/i.test(raw)) return 'That code is incorrect or has expired. Check the email and try again, or request a new code.';
     return raw || 'Something went wrong. Please try again.';
   };
 
@@ -636,7 +653,63 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
+    setVerificationCode(['', '', '', '', '']);
+    setVerificationState('idle');
     resetMessages();
+  };
+
+  const finishAuthentication = (authSession) => {
+    const accessToken = authSession?.access_token;
+    if (!accessToken) throw new Error('Verification succeeded but Supabase did not return a session. Try signing in.');
+    onAuth?.(authSession);
+    onClose?.();
+  };
+
+  const submitVerification = async (codeValue) => {
+    const code = String(codeValue || verificationCode.join('')).replace(/\D/g, '').slice(0, 5);
+    if (code.length !== 5 || loading || verificationState === 'success') return;
+    setLoading(true);
+    setVerificationState('checking');
+    resetMessages();
+    try {
+      const result = await sbVerifySignupCode(pendingEmail, code);
+      setVerificationState('success');
+      setInfo('Email verified. Your account is ready.');
+      window.setTimeout(() => {
+        try { finishAuthentication(result?.session || result); }
+        catch (err) { setVerificationState('error'); setError(friendlyError(err)); setLoading(false); }
+      }, 850);
+    } catch (err) {
+      setVerificationState('error');
+      setError(friendlyError(err));
+      setVerificationCode(['', '', '', '', '']);
+      window.setTimeout(() => codeRefs.current[0]?.focus(), 80);
+      setLoading(false);
+    }
+  };
+
+  const updateCodeDigit = (index, rawValue) => {
+    const digits = String(rawValue || '').replace(/\D/g, '');
+    if (!digits) {
+      const next = [...verificationCode];
+      next[index] = '';
+      setVerificationCode(next);
+      setVerificationState('idle');
+      return;
+    }
+    const next = [...verificationCode];
+    const pasted = digits.slice(0, 5 - index).split('');
+    pasted.forEach((digit, offset) => { next[index + offset] = digit; });
+    setVerificationCode(next);
+    setVerificationState('idle');
+    resetMessages();
+    const nextIndex = Math.min(index + pasted.length, 4);
+    if (next.join('').length === 5) {
+      codeRefs.current[4]?.blur();
+      submitVerification(next.join(''));
+    } else {
+      codeRefs.current[nextIndex]?.focus();
+    }
   };
 
   const handleSubmit = async (event) => {
@@ -676,16 +749,13 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
         const authSession = result?.session || result;
         const accessToken = authSession?.access_token || result?.access_token;
         if (accessToken) {
-          onAuth?.(authSession?.access_token ? authSession : {
-            access_token: accessToken,
-            refresh_token: result?.refresh_token,
-            expires_in: result?.expires_in,
-          });
-          onClose?.();
-          return;
+          // A confirmed-email signup must not silently bypass the OTP step.
+          throw new Error('Email confirmation is currently disabled in the authentication settings. Enable Confirm email in Supabase to require the verification code.');
         }
-        // Supabase requires email confirmation when signup returns a user without a session.
         setPendingEmail(cleanEmail);
+        setEmail(cleanEmail);
+        setVerificationCode(['', '', '', '', '']);
+        setVerificationState('idle');
         setPassword('');
         setConfirmPassword('');
         setMode('verify');
@@ -716,7 +786,10 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     resetMessages();
     try {
       await sbResendSignup(target);
-      setInfo('If this address still needs confirmation, a new email has been sent. Check your inbox and spam folder.');
+      setVerificationCode(['', '', '', '', '']);
+      setVerificationState('idle');
+      setInfo('A new verification code has been requested. Check your inbox and spam folder.');
+      codeRefs.current[0]?.focus();
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -727,8 +800,19 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
   return (
     <div className="fixed inset-0 z-[250] flex items-center justify-center bg-[#211218]/65 p-3 backdrop-blur-sm sm:p-6"
       onClick={() => !loading && onClose?.()}>
+      <style>{\`
+        @keyframes nx-code-pop { 0% { transform: translateY(7px) scale(.92); opacity: .25; } 70% { transform: translateY(-2px) scale(1.03); } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+        @keyframes nx-verify-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(122,38,58,0); } 50% { box-shadow: 0 0 0 5px rgba(122,38,58,.13); } }
+        @keyframes nx-verify-shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-4px); } 40%,80% { transform: translateX(4px); } }
+        @keyframes nx-verify-check { 0% { transform: scale(.5) rotate(-18deg); opacity: 0; } 65% { transform: scale(1.12) rotate(5deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+        .nx-code-digit { animation: nx-code-pop .18s ease-out both; }
+        .nx-code-checking { animation: nx-verify-pulse 1s ease-in-out infinite; }
+        .nx-code-error { animation: nx-verify-shake .34s ease-in-out; }
+        .nx-code-success { animation: nx-verify-check .42s cubic-bezier(.2,.8,.2,1) both; }
+        @media (prefers-reduced-motion: reduce) { .nx-code-digit,.nx-code-checking,.nx-code-error,.nx-code-success { animation: none !important; } }
+      \`}</style>
       <div role="dialog" aria-modal="true" aria-labelledby="nexastore-auth-title"
-        className={`grid h-[min(760px,94dvh)] max-h-[94dvh] min-h-0 w-full max-w-[880px] grid-rows-[minmax(0,1fr)] grid-cols-1 overflow-hidden rounded-[26px] shadow-[0_28px_90px_rgba(20,8,13,.35)] sm:rounded-[30px] lg:grid-cols-[.88fr_1.12fr] ${dark ? 'border border-white/10 bg-[#151116]' : 'bg-white'}`}
+        className={\`grid h-[min(760px,94dvh)] max-h-[94dvh] min-h-0 w-full max-w-[880px] grid-rows-[minmax(0,1fr)] grid-cols-1 overflow-hidden rounded-[26px] shadow-[0_28px_90px_rgba(20,8,13,.35)] sm:rounded-[30px] lg:grid-cols-[.88fr_1.12fr] \${dark ? 'border border-white/10 bg-[#151116]' : 'bg-white'}\`}
         onClick={(event) => event.stopPropagation()}>
 
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#2B1720] p-9 text-white lg:flex xl:p-11">
@@ -736,10 +820,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
           <div aria-hidden="true" className="absolute -bottom-28 -left-20 h-72 w-72 rounded-full border border-white/10" />
           <div className="relative z-10 flex items-center gap-3">
             <NexaLogo size={42} className="rounded-xl" />
-            <div>
-              <p className="text-[16px] font-bold tracking-tight">NexaStore</p>
-              <p className="text-[10px] font-medium text-[#D6BFC5]">The software shelf</p>
-            </div>
+            <div><p className="text-[16px] font-bold tracking-tight">NexaStore</p><p className="text-[10px] font-medium text-[#D6BFC5]">The software shelf</p></div>
           </div>
           <div className="relative z-10 my-12">
             <p className="mb-4 text-[11px] font-semibold text-[#D6A6B1]">YOUR NEXASTORE ACCOUNT</p>
@@ -747,141 +828,121 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
             <p className="mt-4 max-w-[320px] text-[14px] leading-7 text-[#E4CDD1]">Sign in to keep your wishlist and profile with your account. Your download history stays available on this device.</p>
           </div>
           <div className="relative z-10 space-y-3 border-t border-white/15 pt-5 text-[12px] text-[#E4CDD1]">
-            <p>Save apps for later with your wishlist.</p>
-            <p>Keep your download history available.</p>
-            <p>Manage your profile and preferences.</p>
+            <p>Save apps for later with your wishlist.</p><p>Keep your download history available.</p><p>Manage your profile and preferences.</p>
           </div>
         </aside>
 
         <section className="relative flex min-h-0 flex-col overflow-hidden p-5 sm:p-8 lg:p-10">
           <div className="mb-7 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <NexaLogo size={34} />
-              <span className={heading + ' text-[15px] font-bold'}>NexaStore</span>
-            </div>
+            <div className="flex items-center gap-2.5 lg:hidden"><NexaLogo size={34} /><span className={heading + ' text-[15px] font-bold'}>NexaStore</span></div>
             <span className="hidden lg:block" />
-            <button type="button" onClick={onClose} aria-label="Close sign in"
-              className={`ml-auto rounded-xl p-2 transition-colors ${dark ? 'text-slate-400 hover:bg-white/10' : 'text-[#8C7D82] hover:bg-[#F6F3F1]'}`}>
-              <X size={19} />
-            </button>
+            <button type="button" onClick={onClose} aria-label="Close sign in" className={\`ml-auto rounded-xl p-2 transition-colors \${dark ? 'text-slate-400 hover:bg-white/10' : 'text-[#8C7D82] hover:bg-[#F6F3F1]'}\`}><X size={19} /></button>
           </div>
 
           {isVerification ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex min-h-[420px] max-w-[420px] flex-col justify-center py-4">
-              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4E9EB] text-[#7A263A]"><CheckCircle2 size={27} /></div>
-              <h1 id="nexastore-auth-title" className={heading + ' text-[27px] font-bold leading-tight tracking-[-.025em]'}>Check your inbox.</h1>
-              <p className={muted + ' mt-3 text-[14px] leading-6'}>
-                If this address is eligible for a new account, a confirmation link will arrive at <strong className={heading}>{pendingEmail}</strong>. Follow it to finish signing up. If you already have an account, return to sign in.
-              </p>
-              <div className={dark ? 'mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4' : 'mt-6 rounded-2xl border border-[#EAE1DE] bg-[#FBF8F7] p-4'}>
-                <p className={heading + ' text-[12px] font-semibold'}>Nothing in your inbox?</p>
-                <p className={muted + ' mt-1 text-[12px] leading-5'}>Check spam or promotions, or send the confirmation email again.</p>
-                <button type="button" onClick={handleResend} disabled={resending}
-                  className="mt-3 w-full rounded-xl border border-[#D9B9C0] px-4 py-2.5 text-[12px] font-bold text-[#7A263A] disabled:opacity-50">
-                  {resending ? 'Sending…' : 'Resend confirmation email'}
-                </button>
-              </div>
-              {info && <p role="status" className="mt-4 rounded-xl bg-[#F4E9EB] px-3 py-2.5 text-[12px] leading-5 text-[#7A263A]">{info}</p>}
-              {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-[12px] leading-5 text-red-700">{error}</p>}
-              <button type="button" onClick={() => switchMode('signin')} className="mt-6 text-left text-[13px] font-semibold text-[#7A263A]">Back to sign in</button>
+                <div className={\`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-300 \${verificationState === 'success' ? 'bg-emerald-50 text-emerald-600 nx-code-success' : verificationState === 'checking' ? 'bg-[#F4E9EB] text-[#7A263A] nx-code-checking' : 'bg-[#F4E9EB] text-[#7A263A]'}\`}>
+                  {verificationState === 'success' ? <CheckCircle2 size={28} /> : verificationState === 'checking' ? <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#7A263A]/20 border-t-[#7A263A]" /> : <Mail size={27} />}
+                </div>
+                <p className="mb-2 text-[11px] font-semibold tracking-wide text-[#7A263A]">EMAIL VERIFICATION</p>
+                <h1 id="nexastore-auth-title" className={heading + ' text-[27px] font-bold leading-tight tracking-[-.025em]'}>
+                  {verificationState === 'success' ? 'Email verified.' : 'Enter your verification code.'}
+                </h1>
+                <p className={muted + ' mt-3 text-[14px] leading-6'}>
+                  We sent a 5-digit code to <strong className={heading}>{pendingEmail}</strong>. Enter it below to activate your NexaStore account.
+                </p>
+                <div className="mt-8">
+                  <label className={label}>5-digit verification code</label>
+                  <div className={\`flex items-center justify-between gap-2 sm:gap-3 \${verificationState === 'error' ? 'nx-code-error' : ''} \${verificationState === 'checking' ? 'opacity-70' : ''}\`}>
+                    {verificationCode.map((digit, index) => (
+                      <input key={index} ref={(node) => { codeRefs.current[index] = node; }}
+                        aria-label={\`Verification digit \${index + 1}\`} autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                        type="text" inputMode="numeric" pattern="[0-9]*" maxLength={index === 0 ? 5 : 1}
+                        value={digit} disabled={loading || verificationState === 'success'}
+                        onChange={(event) => updateCodeDigit(index, event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Backspace' && !verificationCode[index] && index > 0) codeRefs.current[index - 1]?.focus();
+                          if (event.key === 'ArrowLeft' && index > 0) codeRefs.current[index - 1]?.focus();
+                          if (event.key === 'ArrowRight' && index < 4) codeRefs.current[index + 1]?.focus();
+                        }}
+                        onPaste={(event) => {
+                          event.preventDefault();
+                          const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 5);
+                          if (pasted) {
+                            const next = [...verificationCode];
+                            pasted.split('').forEach((digit, i) => { next[i] = digit; });
+                            setVerificationCode(next);
+                            if (pasted.length === 5) submitVerification(next.join(''));
+                            else codeRefs.current[pasted.length]?.focus();
+                          }
+                        }}
+                        className={\`h-[58px] min-w-0 flex-1 rounded-xl border text-center text-[24px] font-bold tabular-nums outline-none transition-all duration-200 focus:border-[#7A263A] focus:ring-2 focus:ring-[#7A263A]/20 disabled:opacity-70 \${dark ? 'border-white/15 bg-white/[0.06] text-white' : 'border-[#E7DEDA] bg-white text-[#2B1720]'} \${digit ? 'border-[#C99DA7] nx-code-digit' : ''} \${verificationState === 'success' ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : ''}\`}
+                      />
+                    ))}
+                  </div>
+                  <p className={muted + ' mt-3 text-[11px]'}>{verificationState === 'checking' ? 'Checking your code…' : verificationState === 'success' ? 'Your email address has been confirmed.' : 'The code is verified automatically once all five digits are entered.'}</p>
+                </div>
+                {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-5 text-red-700">{error}</p>}
+                {info && <p role="status" className="mt-4 rounded-xl bg-[#F4E9EB] px-3.5 py-3 text-[12px] leading-5 text-[#7A263A]">{info}</p>}
+                <div className={dark ? 'mt-7 rounded-2xl border border-white/10 bg-white/[0.04] p-4' : 'mt-7 rounded-2xl border border-[#EAE1DE] bg-[#FBF8F7] p-4'}>
+                  <p className={heading + ' text-[12px] font-semibold'}>Didn't receive the code?</p>
+                  <p className={muted + ' mt-1 text-[12px] leading-5'}>Check your spam folder, or request another code.</p>
+                  <button type="button" onClick={handleResend} disabled={resending || loading} className="mt-3 w-full rounded-xl border border-[#D9B9C0] px-4 py-2.5 text-[12px] font-bold text-[#7A263A] disabled:opacity-50">
+                    {resending ? 'Sending…' : 'Resend verification code'}
+                  </button>
+                </div>
+                <button type="button" onClick={() => switchMode('signin')} className="mt-6 text-left text-[13px] font-semibold text-[#7A263A]">Back to sign in</button>
               </div>
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-[420px] pb-2">
-              <div className="mb-7">
-                <p className="text-[11px] font-semibold text-[#7A263A]">{isRecovery ? 'ACCOUNT RECOVERY' : isForgot ? 'PASSWORD HELP' : isSignup ? 'JOIN NEXASTORE' : 'WELCOME BACK'}</p>
-                <h1 id="nexastore-auth-title" className={heading + ' mt-2 text-[28px] font-bold leading-[1.12] tracking-[-.025em] sm:text-[31px]'}>
-                  {isRecovery ? 'Choose a new password.' : isForgot ? 'Reset your password.' : isSignup ? 'Create your account.' : 'Sign in to NexaStore.'}
-                </h1>
-                <p className={muted + ' mt-2 text-[13px] leading-6'}>
-                  {isRecovery ? 'Set a new password for your NexaStore account.' : isForgot ? 'Enter the email address linked to your account. We’ll send a reset link if it exists.' : isSignup ? 'Create an account to save apps and keep your downloads together.' : 'Your wishlist and download history are waiting for you.'}
-                </p>
-              </div>
-
-              {(mode === 'signin' || mode === 'signup') && (
-                <div className={`mb-6 grid grid-cols-2 rounded-xl p-1 ${dark ? 'bg-white/[0.06]' : 'bg-[#F6F3F1]'}`}>
-                  <button type="button" onClick={() => switchMode('signin')}
-                    className={`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${mode === 'signin' ? 'bg-white text-[#7A263A] shadow-sm' : muted}`}>Sign in</button>
-                  <button type="button" onClick={() => switchMode('signup')}
-                    className={`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${mode === 'signup' ? 'bg-white text-[#7A263A] shadow-sm' : muted}`}>Create account</button>
-                </div>
-              )}
-
-              <form id="nexa-auth-form" onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
-                {isSignup && (
-                  <div>
-                    <label htmlFor="nexa-auth-display-name" className={label}>Display name</label>
-                    <input id="nexa-auth-display-name" name="name" type="text" autoComplete="name" required minLength={2} maxLength={48}
-                      value={displayName} onChange={(event) => setDisplayName(event.target.value)}
-                      placeholder="How should we address you?" className={field} />
+                  <div className="mb-7">
+                    <p className="text-[11px] font-semibold text-[#7A263A]">{isRecovery ? 'ACCOUNT RECOVERY' : isForgot ? 'PASSWORD HELP' : isSignup ? 'JOIN NEXASTORE' : 'WELCOME BACK'}</p>
+                    <h1 id="nexastore-auth-title" className={heading + ' mt-2 text-[28px] font-bold leading-[1.12] tracking-[-.025em] sm:text-[31px]'}>
+                      {isRecovery ? 'Choose a new password.' : isForgot ? 'Reset your password.' : isSignup ? 'Create your account.' : 'Sign in to NexaStore.'}
+                    </h1>
+                    <p className={muted + ' mt-2 text-[13px] leading-6'}>
+                      {isRecovery ? 'Set a new password for your NexaStore account.' : isForgot ? 'Enter the email address linked to your account. We’ll send a reset link if it exists.' : isSignup ? 'Create an account. We’ll email you a 5-digit code to verify your address before you can sign in.' : 'Your wishlist and download history are waiting for you.'}
+                    </p>
                   </div>
-                )}
 
-                {!isRecovery && (
-                  <div>
-                    <label htmlFor="nexa-auth-email" className={label}>Email address</label>
-                    <input id="nexa-auth-email" name="email" type="email" inputMode="email" required
-                      autoComplete={isSignup ? 'email' : 'username'} autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                      value={email} onChange={(event) => setEmail(event.target.value)}
-                      placeholder="you@example.com" className={field} />
-                  </div>
-                )}
-
-                {!isForgot && (
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between gap-3">
-                      <label htmlFor="nexa-auth-password" className={label + ' mb-0'}>{isRecovery ? 'New password' : 'Password'}</label>
-                      {mode === 'signin' && <button type="button" onClick={() => switchMode('forgot')} className="text-[11px] font-semibold text-[#7A263A] hover:text-[#641D2F]">Forgot password?</button>}
+                  {(mode === 'signin' || mode === 'signup') && (
+                    <div className={\`mb-6 grid grid-cols-2 rounded-xl p-1 \${dark ? 'bg-white/[0.06]' : 'bg-[#F6F3F1]'}\`}>
+                      <button type="button" onClick={() => switchMode('signin')} className={\`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors \${mode === 'signin' ? 'bg-white text-[#7A263A] shadow-sm' : muted}\`}>Sign in</button>
+                      <button type="button" onClick={() => switchMode('signup')} className={\`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors \${mode === 'signup' ? 'bg-white text-[#7A263A] shadow-sm' : muted}\`}>Create account</button>
                     </div>
-                    <div className="relative">
-                      <input id="nexa-auth-password" name={isRecovery ? 'new-password' : 'password'}
-                        type={showPassword ? 'text' : 'password'} autoComplete={isSignup || isRecovery ? 'new-password' : 'current-password'}
-                        required minLength={isSignup || isRecovery ? 8 : undefined}
-                        value={password} onChange={(event) => setPassword(event.target.value)}
-                        placeholder={isSignup || isRecovery ? 'At least 8 characters' : 'Enter your password'}
-                        className={field + ' pr-12'} />
-                      <button type="button" onClick={() => setShowPassword((value) => !value)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 ${muted}`}>
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                    {(isSignup || isRecovery) && <p className={muted + ' mt-1.5 text-[11px]'}>Use at least 8 characters. A longer passphrase is even better.</p>}
-                  </div>
-                )}
+                  )}
 
-                {(isSignup || isRecovery) && (
-                  <div>
-                    <label htmlFor="nexa-auth-confirm-password" className={label}>Confirm password</label>
-                    <input id="nexa-auth-confirm-password" name="confirm-password" type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password" required minLength={8}
-                      value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)}
-                      placeholder="Enter the password again" className={field} />
-                  </div>
-                )}
-
-                {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-5 text-red-700">{error}</p>}
-                {info && <p role="status" className="rounded-xl border border-[#E5CDD2] bg-[#F8EFF1] px-3.5 py-3 text-[12px] leading-5 text-[#7A263A]">{info}</p>}
-
-              </form>
-
-              {isForgot || isRecovery ? (
-                <button type="button" onClick={() => switchMode('signin')} className="mt-6 w-full text-center text-[12px] font-semibold text-[#7A263A]">Back to sign in</button>
-              ) : (
-                <p className={muted + ' mt-6 text-center text-[11px] leading-5'}>
-                  {isSignup ? (
-                    <>By creating an account, you agree to our <a href="/terms/" target="_blank" rel="noreferrer" className="font-semibold text-[#7A263A] underline underline-offset-2">Terms</a> and <a href="/privacy/" target="_blank" rel="noreferrer" className="font-semibold text-[#7A263A] underline underline-offset-2">Privacy Policy</a>.</>
-                  ) : 'Your account stays signed in on this device until you sign out.'}
-                </p>
-              )}
+                  <form id="nexa-auth-form" onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
+                    {isSignup && (
+                      <div><label htmlFor="nexa-auth-display-name" className={label}>Display name</label><input id="nexa-auth-display-name" name="name" type="text" autoComplete="name" required minLength={2} maxLength={48} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="How should we address you?" className={field} /></div>
+                    )}
+                    {!isRecovery && (
+                      <div><label htmlFor="nexa-auth-email" className={label}>Email address</label><input id="nexa-auth-email" name="email" type="email" inputMode="email" required autoComplete={isSignup ? 'email' : 'username'} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className={field} /></div>
+                    )}
+                    {!isForgot && (
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between gap-3"><label htmlFor="nexa-auth-password" className={label + ' mb-0'}>{isRecovery ? 'New password' : 'Password'}</label>{mode === 'signin' && <button type="button" onClick={() => switchMode('forgot')} className="text-[11px] font-semibold text-[#7A263A] hover:text-[#641D2F]">Forgot password?</button>}</div>
+                        <div className="relative"><input id="nexa-auth-password" name={isRecovery ? 'new-password' : 'password'} type={showPassword ? 'text' : 'password'} autoComplete={isSignup || isRecovery ? 'new-password' : 'current-password'} required minLength={isSignup || isRecovery ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup || isRecovery ? 'At least 8 characters' : 'Enter your password'} className={field + ' pr-12'} /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className={\`absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 \${muted}\`}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+                        {(isSignup || isRecovery) && <p className={muted + ' mt-1.5 text-[11px]'}>Use at least 8 characters. A longer passphrase is even better.</p>}
+                      </div>
+                    )}
+                    {(isSignup || isRecovery) && (
+                      <div><label htmlFor="nexa-auth-confirm-password" className={label}>Confirm password</label><input id="nexa-auth-confirm-password" name="confirm-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter the password again" className={field} /></div>
+                    )}
+                    {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-5 text-red-700">{error}</p>}
+                    {info && <p role="status" className="rounded-xl border border-[#E5CDD2] bg-[#F8EFF1] px-3.5 py-3 text-[12px] leading-5 text-[#7A263A]">{info}</p>}
+                  </form>
+                  {isForgot || isRecovery ? <button type="button" onClick={() => switchMode('signin')} className="mt-6 w-full text-center text-[12px] font-semibold text-[#7A263A]">Back to sign in</button> : (
+                    <p className={muted + ' mt-6 text-center text-[11px] leading-5'}>{isSignup ? <>By creating an account, you agree to our <a href="/terms/" target="_blank" rel="noreferrer" className="font-semibold text-[#7A263A] underline underline-offset-2">Terms</a> and <a href="/privacy/" target="_blank" rel="noreferrer" className="font-semibold text-[#7A263A] underline underline-offset-2">Privacy Policy</a>.</> : 'Your account stays signed in on this device until you sign out.'}</p>
+                  )}
                 </div>
               </div>
-              <div className={`shrink-0 border-t pt-4 ${dark ? 'border-white/10 bg-[#151116]' : 'border-[#EEE5E2] bg-white'}`}>
-                <button type="submit" form="nexa-auth-form" disabled={loading}
-                  className="flex w-full items-center justify-center rounded-xl bg-[#7A263A] px-5 py-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#641D2F] disabled:cursor-wait disabled:opacity-55">
+              <div className={\`shrink-0 border-t pt-4 \${dark ? 'border-white/10 bg-[#151116]' : 'border-[#EEE5E2] bg-white'}\`}>
+                <button type="submit" form="nexa-auth-form" disabled={loading} className="flex w-full items-center justify-center rounded-xl bg-[#7A263A] px-5 py-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#641D2F] disabled:cursor-wait disabled:opacity-55">
                   {loading ? 'Please wait…' : isRecovery ? 'Save new password' : isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Sign in'}
                 </button>
               </div>
@@ -892,7 +953,6 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     </div>
   );
 }
-
 const ERROR_REPORT_MAILTO = 'help@nexapulse.pro';
 
 function buildErrorReportPayload({ message, stack, where, extra }) {
