@@ -10,16 +10,22 @@ const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsI
 const THEME_KEY = 'nexastore_theme_v1';
 const ONBOARD_KEY = 'nexastore_onboarded_v1';
 
-function loadTheme() {
+function loadTheme(userId) {
+  if (!userId) return 'system';
   try {
-    const v = localStorage.getItem(THEME_KEY);
-    if (v === 'dark' || v === 'light') return v;
+    const v = localStorage.getItem(THEME_KEY + ':' + userId);
+    if (v === 'dark' || v === 'light' || v === 'system') return v;
   } catch {}
-  return 'light';
+  return 'system';
 }
 
-function saveTheme(mode) {
-  try { localStorage.setItem(THEME_KEY, mode === 'dark' ? 'dark' : 'light'); } catch {}
+function saveTheme(mode, userId) {
+  if (!userId) return;
+  try { localStorage.setItem(THEME_KEY + ':' + userId, ['dark', 'light', 'system'].includes(mode) ? mode : 'system'); } catch {}
+}
+
+function clearLegacyTheme() {
+  try { localStorage.removeItem(THEME_KEY); } catch {}
 }
 
 function hasCompletedOnboarding(userId) {
@@ -2310,9 +2316,12 @@ function DesktopApp({
         <div className="max-w-2xl mx-auto w-full px-4 md:px-0 py-6">
           <h1 className="text-2xl font-bold mb-2">Settings</h1>
           <p className="text-sm text-gray-500 mb-6">Manage your NexaStore display preferences.</p>
-          <div className="rounded-2xl border p-4 flex items-center justify-between bg-white border-gray-100">
-            <div><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose light or dark mode.</p></div>
-            <button type="button" onClick={() => setTheme?.(dark ? 'light' : 'dark')} className="px-4 py-2 rounded-xl bg-[#F4E9EB] text-[#7A263A] text-sm font-semibold">{dark ? 'Dark mode' : 'Light mode'}</button>
+          <div className="rounded-2xl border p-4 bg-white border-gray-100">
+            <div className="mb-3"><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose how NexaStore looks on this account.</p></div>
+            <div className="flex flex-wrap gap-2">
+              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={theme === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
+            </div>
+            <p className="text-xs text-gray-500 mt-3">System follows your device appearance. Your account preference does not carry over when you sign out.</p>
           </div>
         </div>
       )}
@@ -2614,9 +2623,12 @@ function MobileApp({
         <div className="px-4 py-6">
           <h1 className="text-2xl font-bold mb-2">Settings</h1>
           <p className="text-sm text-gray-500 mb-6">Manage your NexaStore display preferences.</p>
-          <div className={dark ? "rounded-2xl border p-4 flex items-center justify-between bg-white/[0.06] border-white/10" : "rounded-2xl border p-4 flex items-center justify-between bg-white border-gray-100"}>
-            <div><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose light or dark mode.</p></div>
-            <button type="button" onClick={() => setTheme?.(dark ? 'light' : 'dark')} className="px-4 py-2 rounded-xl bg-[#F4E9EB] text-[#7A263A] text-sm font-semibold">{dark ? 'Dark mode' : 'Light mode'}</button>
+          <div className={dark ? "rounded-2xl border p-4 bg-white/[0.06] border-white/10" : "rounded-2xl border p-4 bg-white border-gray-100"}>
+            <div className="mb-3"><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose how NexaStore looks on this account.</p></div>
+            <div className="flex flex-wrap gap-2">
+              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={theme === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
+            </div>
+            <p className={`text-xs mt-3 ${dark ? 'text-slate-400' : 'text-gray-500'}`}>System follows your device appearance. Your account preference does not carry over when you sign out.</p>
           </div>
         </div>
       )}
@@ -2776,8 +2788,17 @@ function NexaStore() {
   }, [selectedApp]);
 
   const [toasts, setToasts] = useState([]);
-  const [theme, setTheme] = useState(() => loadTheme());
+  const [themeMode, setThemeMode] = useState('system');
+  const [systemDark, setSystemDark] = useState(() => {
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; }
+  });
+  const theme = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode;
   const dark = theme === 'dark';
+  const setTheme = (mode) => {
+    const next = ['dark', 'light', 'system'].includes(mode) ? mode : 'system';
+    setThemeMode(next);
+    if (profile?.id) saveTheme(next, profile.id);
+  };
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [fatalError, setFatalError] = useState(null);
   const [installState, setInstallState] = useState(null);
@@ -2902,6 +2923,7 @@ function NexaStore() {
               );
               if (!cancelled) {
                 setProfile(prof);
+                setThemeMode(loadTheme(user.id));
                 if (user?.id && !hasCompletedOnboarding(user.id)) setShowOnboarding(true);
               }
             }
@@ -2921,7 +2943,16 @@ function NexaStore() {
   }, []);
 
   useEffect(() => {
-    saveTheme(theme);
+    try {
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const update = () => setSystemDark(media.matches);
+      update();
+      media.addEventListener?.('change', update);
+      return () => media.removeEventListener?.('change', update);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     try {
       document.documentElement.dataset.theme = theme;
       document.body.style.background = theme === 'dark' ? '#0a101c' : '#f8f9fa';
@@ -3063,6 +3094,7 @@ function NexaStore() {
         user
       );
       setProfile(prof);
+      setThemeMode(loadTheme(user.id));
       showToast(`Signed in as ${prof.email || user.email}`, 'success');
       if (!hasCompletedOnboarding(user.id)) setShowOnboarding(true);
     }).catch((e) => showToast(e.message || 'Could not load profile', 'error'));
@@ -3070,6 +3102,8 @@ function NexaStore() {
 
   const handleSignOut = () => {
     clearAuthSession();
+    clearLegacyTheme();
+    setThemeMode('system');
     setSession(null);
     setProfile(null);
   };
@@ -3183,6 +3217,7 @@ function NexaStore() {
       {showOnboarding && (
         <OnboardingModal
           dark={dark}
+          themeMode={themeMode}
           userName={profile ? (profile.display_name || profile.email?.split('@')[0]) : ''}
           onThemeChange={(mode) => setTheme(mode)}
           onDone={(mode) => {
@@ -3198,9 +3233,9 @@ function NexaStore() {
 }
 
 
-function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
+function OnboardingModal({ dark, themeMode = 'system', onThemeChange, onDone, userName }) {
   const [step, setStep] = useState(0);
-  const [pick, setPick] = useState(dark ? 'dark' : 'light');
+  const [pick, setPick] = useState(themeMode);
   const steps = [
     {
       title: 'Welcome to NexaStore',
@@ -3222,7 +3257,7 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
     },
     {
       title: 'Choose your look',
-      body: 'Pick light or dark. You can change this later from Profile.',
+      body: 'Choose System to follow your device appearance, or select Light or Dark. You can change this later in Settings.',
       theme: true,
     },
   ];
@@ -3241,6 +3276,12 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
         {s.theme && (
           <div className="px-5 py-3">
             <div className="rounded-2xl overflow-hidden border border-black/10 shadow-inner flex h-28">
+              <button type="button" onClick={() => { setPick('system'); onThemeChange?.('system'); }}
+                className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'system' ? 'ring-2 ring-inset ring-[#7A263A]' : ''}`}
+                style={{ background: '#eeeae7' }}>
+                <div className="w-14 h-9 rounded-md bg-white border border-gray-300 shadow-sm mb-1.5 flex overflow-hidden"><span className="w-1/2 bg-white" /><span className="w-1/2 bg-[#252329]" /></div>
+                <span className="text-[11px] font-bold text-gray-800">System</span>
+              </button>
               <button type="button" onClick={() => { setPick('light'); onThemeChange?.('light'); }}
                 className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'light' ? 'ring-2 ring-inset ring-[#7A263A]' : ''}`}
                 style={{ background: '#f8f9fa' }}>
@@ -3250,13 +3291,12 @@ function OnboardingModal({ dark, onThemeChange, onDone, userName }) {
               <button type="button" onClick={() => { setPick('dark'); onThemeChange?.('dark'); }}
                 className={`flex-1 relative flex flex-col items-center justify-center transition-all ${pick === 'dark' ? 'ring-2 ring-inset ring-[#7A263A]' : ''}`}
                 style={{ background: '#151d33' }}>
-                <div className="w-14 h-9 rounded-md mb-1.5 border border-white/15"
-                  style={{ background: '#262044' }} />
+                <div className="w-14 h-9 rounded-md mb-1.5 border border-white/15" style={{ background: '#262044' }} />
                 <span className="text-[11px] font-bold text-slate-200">Dark</span>
               </button>
             </div>
             <p className={`text-[12px] mt-2 text-center ${dark ? 'text-slate-500' : 'text-gray-400'}`}>
-              Dark uses a deep navy background with clear contrast.
+              System follows your device appearance automatically.
             </p>
           </div>
         )}
