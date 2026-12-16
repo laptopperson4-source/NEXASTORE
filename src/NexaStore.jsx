@@ -2313,7 +2313,7 @@ function DesktopApp({
           <div className="rounded-2xl border p-4 bg-white border-gray-100">
             <div className="mb-3"><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose how NexaStore looks on this account.</p></div>
             <div className="flex flex-wrap gap-2">
-              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={themeMode === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
+              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={themeMode === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${themeMode === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
             </div>
             <p className="text-xs text-gray-500 mt-3">System follows your device appearance. Your account preference does not carry over when you sign out.</p>
           </div>
@@ -2620,7 +2620,7 @@ function MobileApp({
           <div className={dark ? "rounded-2xl border p-4 bg-white/[0.06] border-white/10" : "rounded-2xl border p-4 bg-white border-gray-100"}>
             <div className="mb-3"><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose how NexaStore looks on this account.</p></div>
             <div className="flex flex-wrap gap-2">
-              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={themeMode === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
+              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={themeMode === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${themeMode === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
             </div>
             <p className={`text-xs mt-3 ${dark ? 'text-slate-400' : 'text-gray-500'}`}>System follows your device appearance. Your account preference does not carry over when you sign out.</p>
           </div>
