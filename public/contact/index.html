@@ -7,71 +7,83 @@
   <meta name="robots" content="index, follow"/>
   <meta name="description" content="Contact NexaPulse Studios for help with NexaStore accounts, app listings, downloads and feedback."/>
   <link rel="canonical" href="https://app.nexapulse.pro/contact/"/>
-  <meta name="theme-color" content="#050505"/>
-  <link rel="icon" href="/branding/nexapulse-favicon-32.png"/>
-  <link rel="apple-touch-icon" href="/branding/nexapulse-seal.png"/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-  <style>
-    :root { --muted:#8b8b96; --line:rgba(255,255,255,.08); }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Inter,system-ui,sans-serif;background:#050505;color:#e8e8ec;line-height:1.6;min-height:100vh}
-    body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(120,120,140,.16),transparent 55%)}
-    .wrap{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:20px 20px 80px}
-    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 24px}
-    .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#c8c8d0;font-weight:700;font-size:14px}
-    .brand img{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 24px rgba(180,180,200,.12)}
-    .nav a{color:var(--muted);font-size:12px;font-weight:600;margin-left:10px;text-decoration:none}
-    .nav a:hover{color:#fff}
-    h1{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;letter-spacing:-.03em;margin:12px 0 8px;
-      background:linear-gradient(180deg,#fff 0%,#c0c0c8 45%,#8a8a92 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .muted{color:var(--muted);font-size:.92rem}
-    .card{margin-top:18px;padding:22px;border-radius:18px;background:linear-gradient(165deg,rgba(32,32,38,.92),rgba(12,12,14,.96));
-      border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 16px 40px rgba(0,0,0,.35)}
-    .card h2{font-size:1rem;font-weight:700;margin:0 0 10px;color:#f0f0f4}
-    .card p,.card li{font-size:14px;color:#a8a8b2;margin-bottom:10px}
-    .card ul{padding-left:1.15rem;margin:8px 0}
-    .cta{display:inline-flex;margin-top:8px;padding:12px 22px;border-radius:999px;font-weight:700;font-size:13px;color:#0a0a0c;text-decoration:none;
-      background:linear-gradient(180deg,#f2f2f6,#b8b8c0 45%,#e8e8ee 55%,#909098);box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 10px 28px rgba(0,0,0,.45)}
-    footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:#6a6a74}
-    footer a{color:#9a9aa5;margin:0 8px;text-decoration:none}
-  </style>
+  <meta name="theme-color" content="#F6F3F1"/>
+  <link rel="icon" href="/branding/nexastore-favicon.svg"/>
+  <link rel="apple-touch-icon" href="/branding/nexastore-favicon-180.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <meta property="og:title" content="Contact NexaStore Support"/>
   <meta property="og:description" content="Contact NexaPulse Studios for help with NexaStore accounts, app listings, downloads and feedback."/>
   <meta property="og:type" content="website"/>
-  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:card" content="summary"/>
   <meta name="twitter:title" content="Contact NexaStore Support"/>
   <meta name="twitter:description" content="Contact NexaPulse Studios for help with NexaStore accounts, app listings, downloads and feedback."/>
+  <style>
+    :root{color-scheme:light;--ink:#2B1720;--muted:#78666A;--accent:#7A263A;--accent-dark:#641D2F;--accent-pale:#F4E9EB;--line:#E9DDDF;--paper:#fff;--page:#F6F3F1}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;background:var(--page);color:var(--ink);font-family:"Source Sans 3",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+    a{color:inherit}a:focus-visible{outline:3px solid rgba(122,38,58,.28);outline-offset:3px;border-radius:5px}
+    .site-shell{width:min(1080px,calc(100% - 48px));margin:0 auto}
+    .site-header{height:78px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line)}
+    .brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;font-family:Poppins,sans-serif;font-size:17px;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+    .brand img{width:38px;height:38px;object-fit:contain}
+    .nav{display:flex;align-items:center;gap:27px}.nav a{font-size:14px;font-weight:600;text-decoration:none;color:var(--muted);transition:color .18s}.nav a:hover,.nav a[aria-current=page]{color:var(--accent)}
+    main{padding:58px 0 82px}.intro{max-width:760px;margin:0 auto 30px}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;margin-bottom:15px;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:23px;height:2px;background:var(--accent);border-radius:2px}
+    h1{font-family:Poppins,sans-serif;font-size:clamp(34px,5vw,54px);line-height:1.12;letter-spacing:-.055em;font-weight:700;color:var(--ink)}
+    .intro-copy{margin-top:15px;max-width:620px;color:var(--muted);font-size:17px}
+    .contact-grid{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .contact-card{min-height:220px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:27px;display:flex;flex-direction:column;align-items:flex-start;box-shadow:0 12px 36px rgba(57,31,38,.045)}
+    .contact-icon{width:42px;height:42px;display:grid;place-items:center;background:var(--accent-pale);border-radius:13px;color:var(--accent);margin-bottom:22px}
+    .contact-card h2{font-family:Poppins,sans-serif;font-size:18px;letter-spacing:-.025em;margin-bottom:7px}
+    .contact-card p{color:var(--muted);font-size:15px;line-height:1.6}
+    .contact-card a{display:inline-block;margin-top:17px;color:var(--accent);font-size:16px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+    .contact-card a:hover{text-decoration:underline;text-underline-offset:4px}
+    .response-note{max-width:760px;margin:18px auto 0;padding:17px 20px;border:1px solid #EAD9DD;border-radius:14px;background:var(--accent-pale);color:#76535D;font-size:14px}
+    .action-row{max-width:760px;margin:24px auto 0}.cta{display:inline-flex;align-items:center;justify-content:center;padding:12px 22px;border-radius:999px;background:var(--accent);color:white;font-size:14px;font-weight:700;text-decoration:none;transition:background .18s}.cta:hover{background:var(--accent-dark)}
+    .site-footer{border-top:1px solid var(--line);padding:24px 0 32px;display:flex;justify-content:space-between;align-items:center;gap:18px;color:#8B777C;font-size:13px}
+    .footer-links{display:flex;gap:20px;flex-wrap:wrap}.footer-links a{color:var(--muted);text-decoration:none;font-weight:600}.footer-links a:hover{color:var(--accent)}
+    @media(max-width:600px){.site-shell{width:calc(100% - 32px)}.site-header{height:auto;min-height:70px;gap:12px}.brand{font-size:15px}.brand img{width:34px;height:34px}.nav{gap:14px}.nav a{font-size:12px}.nav a:nth-child(2){display:none}main{padding:42px 0 58px}.intro{margin-bottom:23px}.intro-copy{font-size:16px}.contact-grid{grid-template-columns:1fr}.contact-card{min-height:0;padding:23px}.contact-icon{margin-bottom:16px}.site-footer{align-items:flex-start;flex-direction:column;gap:12px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <a class="brand" href="/"><img src="/branding/nexapulse-seal.png" alt=""/>NexaStore</a>
-    <nav class="nav">
-      <a href="/">Store</a>
-      <a href="/about/">About</a>
-      <a href="/contact/">Contact</a>
-    </nav>
-  </header>
-  
-  <p class="muted">Support</p>
-  <h1>Contact</h1>
-  <div class="card">
-    <h2>Get help</h2>
-    <p>Use the in-app <strong style="color:#e8e8ec">Support &amp; feedback</strong> section or email our team about account and download issues.</p>
-    <p style="margin-top:14px"><strong style="color:#e8e8ec">NexaStore support</strong><br/>
-    <a href="mailto:help@nexapulse.pro" style="font-size:15px;color:#f0f0f4;font-weight:700;text-decoration:none">help@nexapulse.pro</a></p>
-    <p style="margin-top:14px"><strong style="color:#e8e8ec">General &amp; partnerships</strong><br/>
-    <a href="mailto:info@nexapulse.pro" style="font-size:15px;color:#f0f0f4;font-weight:700;text-decoration:none">info@nexapulse.pro</a></p>
-    <p class="muted" style="margin-top:12px">We read messages as soon as we can. Response times may vary while the team is small.</p>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="NexaStore home"><img src="/branding/nexastore-mark.svg" alt="" width="38" height="38"/>NexaStore</a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="/">Store</a><a href="/about/">About</a><a href="/contact/" aria-current="page">Contact</a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <p class="eyebrow">Support · We're here to help</p>
+        <h1>Talk to the NexaStore team.</h1>
+        <p class="intro-copy">Need help with your account, an app listing or a download? Choose the right contact below and send our team a message.</p>
+      </div>
+      <section class="contact-grid" aria-label="Contact options">
+        <article class="contact-card">
+          <div class="contact-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg></div>
+          <h2>Customer support</h2>
+          <p>For account access, app listings, downloads and other store-related issues.</p>
+          <a href="mailto:help@nexapulse.pro">help@nexapulse.pro</a>
+        </article>
+        <article class="contact-card">
+          <div class="contact-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <h2>General &amp; partnerships</h2>
+          <p>For business enquiries, partnerships and other general questions.</p>
+          <a href="mailto:info@nexapulse.pro">info@nexapulse.pro</a>
+        </article>
+      </section>
+      <p class="response-note">We read messages as soon as we can. Response times may vary while the team is small. You can also use the in-app <strong>Support &amp; feedback</strong> section.</p>
+      <div class="action-row"><a class="cta" href="/">Open NexaStore</a></div>
+    </main>
+    <footer class="site-footer">
+      <p>© NexaPulse Studios · NexaStore</p>
+      <nav class="footer-links" aria-label="Legal navigation">
+        <a href="/">Store</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a>
+      </nav>
+    </footer>
   </div>
-  <p style="margin-top:20px"><a class="cta" href="/">Open NexaStore</a></p>
-
-  <footer>
-    <p>NexaPulse Studios</p>
-    <p style="margin-top:10px">
-      <a href="/">Store</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a>
-    </p>
-  </footer>
-</div>
 </body>
 </html>
