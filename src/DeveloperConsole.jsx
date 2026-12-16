@@ -107,9 +107,9 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       const [orgRows, personalVerificationRows, orgVerificationGroups] = await Promise.all([
         orgIds.length ? selectRows('developer_organizations', `id=in.(${orgIds.join(',')})&select=*`, token) : [],
         dev ? selectRows('developer_verifications', `developer_user_id=eq.${profile.id}&select=*&order=created_at.desc`, token) : [],
-        Promise.all(managerIds.map(id => selectRows('developer_verifications', `organization_id=eq.${id}&select=*&order=created_at.desc`, token).catch(() => []))),
+        Promise.all(orgIds.map(id => selectRows('developer_verifications', `organization_id=eq.${id}&select=*&order=created_at.desc`, token).catch(() => []))),
       ]);
-      setOrganizations((orgRows || []).filter(o => managerIds.includes(o.id)));
+      setOrganizations(orgRows || []);
       const ownVerifications = [...(personalVerificationRows || []), ...orgVerificationGroups.flat()];
       setVerifications(ownVerifications.sort((a,b) => new Date(b.created_at) - new Date(a.created_at)));
       const ownIds = ownVerifications.map(v => v.id);
@@ -161,6 +161,20 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   }, [token, profile?.id, load]);
 
   const activeOrganization = useMemo(() => organizations.find(o => o.id === organizationId) || organizations[0] || null, [organizations, organizationId]);
+  const activeMembership = memberships.find(m => m.organization_id === activeOrganization?.id);
+  const canManageActiveOrganization = ['owner','manager'].includes(activeMembership?.membership_role);
+  useEffect(() => {
+    if (!developer && organizations.length > 0 && subject === 'individual') setSubject('organization');
+  }, [developer, organizations.length, subject]);
+  useEffect(() => {
+    if (activeOrganization) setOrgForm({
+      legal_name: activeOrganization.legal_name || '',
+      country_code: activeOrganization.country_code || '',
+      registration_status: activeOrganization.registration_status || 'unregistered',
+      registration_number: activeOrganization.registration_number || '',
+      registered_address: activeOrganization.registered_address || '',
+    });
+  }, [activeOrganization?.id]);
   const currentVerification = useMemo(() => {
     const rows = verifications.filter(v => subject === 'individual'
       ? v.subject_type === 'individual'
@@ -395,7 +409,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
         </section>
       )}
 
-      {!isAdmin && !developer && (
+      {!isAdmin && !developer && organizations.length === 0 && (
         <section className={`rounded-2xl border p-6 ${panel}`}><div className="flex items-center gap-3"><ShieldCheck className="text-[#7A263A]" size={24}/><h2 className={`text-lg font-bold ${heading}`}>Invitation required</h2></div><p className={`text-sm mt-2 leading-relaxed ${muted}`}>NexaStore developer access is invitation-only. Ask a NexaPulse administrator to send an invitation to {profile.email || 'your verified email address'}. Open the invitation link while signed in with that same email address.</p></section>
       )}
 
@@ -411,7 +425,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
         </section>
       )}
 
-      {organizations.length > 0 && (
+      {organizations.length > 0 && canManageActiveOrganization && (
         <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex items-center gap-2"><Building2 size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Your organisations</h2></div>
           <select className={field} value={activeOrganization?.id || ''} onChange={e => {setOrganizationId(e.target.value);const org=organizations.find(o=>o.id===e.target.value);if(org)setOrgForm({legal_name:org.legal_name||'',country_code:org.country_code||'',registration_status:org.registration_status||'registered',registration_number:org.registration_number||'',registered_address:org.registered_address||''});}}>
@@ -436,11 +450,11 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
         <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-2"><FileText size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Identity verification</h2></div><span className={`text-xs px-2.5 py-1 rounded-full ${statusTone(currentVerification?.verification_status)}`}>{niceStatus(currentVerification?.verification_status || 'not_started')}</span></div>
           <div className="flex flex-wrap gap-2"><button onClick={()=>setSubject('individual')} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='individual'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Individual</button>{organizations.length>0&&<button onClick={()=>{setSubject('organization');if(!organizationId)setOrganizationId(organizations[0].id);}} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='organization'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Organisation</button>}</div>
-          {subject==='organization' && !activeOrganization && <p className={`text-sm ${muted}`}>You need an active organisation owner or manager membership to submit organisation verification.</p>}
+          {subject==='organization' && (!activeOrganization || !canManageActiveOrganization) && <p className={`text-sm ${muted}`}>Only an active organisation owner or manager can submit verification. Your organisation administrator can complete this step.</p>}
           {subject==='individual' && developer && <EvidenceUpload field={field} muted={muted} files={files} setFiles={setFiles} existing={currentEvidence} disabled={!canEditEvidence || busy} items={[{type:'individual_identity',label:'Government-issued identity document',required:true},{type:'address_proof',label:'Proof of address (optional)',required:false}]}/>}
-          {subject==='organization' && activeOrganization && <EvidenceUpload field={field} muted={muted} files={files} setFiles={setFiles} existing={currentEvidence} disabled={!canEditEvidence || busy} items={[...(activeOrganization.registration_status==='registered'?[{type:'organisation_registration',label:'Certificate of incorporation or equivalent',required:true}]:[]),{type:'representative_identity',label:'Representative government-issued ID',required:true},{type:'authority_proof',label:'Proof of authority to represent the organisation',required:true},{type:'address_proof',label:'Additional proof of registered address (optional)',required:false}]}/>}
+          {subject==='organization' && activeOrganization && canManageActiveOrganization && <EvidenceUpload field={field} muted={muted} files={files} setFiles={setFiles} existing={currentEvidence} disabled={!canEditEvidence || busy} items={[...(activeOrganization.registration_status==='registered'?[{type:'organisation_registration',label:'Certificate of incorporation or equivalent',required:true}]:[]),{type:'representative_identity',label:'Representative government-issued ID',required:true},{type:'authority_proof',label:'Proof of authority to represent the organisation',required:true},{type:'address_proof',label:'Additional proof of registered address (optional)',required:false}]}/>}
           {currentVerification && <p className={`text-xs ${muted}`}>Request created {new Date(currentVerification.created_at).toLocaleDateString()}. Existing evidence remains private and is visible only to the relevant organisation managers and NexaPulse reviewers.</p>}
-          {canEditEvidence && (subject==='individual'?!!developer:!!activeOrganization) && <button disabled={busy} onClick={submitVerification} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-5 py-3 text-sm font-semibold disabled:opacity-50"><Upload size={16}/>{busy?'Submitting…':'Submit for verification'}</button>}
+          {canEditEvidence && (subject==='individual'?!!developer:!!activeOrganization && canManageActiveOrganization) && <button disabled={busy} onClick={submitVerification} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-5 py-3 text-sm font-semibold disabled:opacity-50"><Upload size={16}/>{busy?'Submitting…':'Submit for verification'}</button>}
           {!canEditEvidence && currentVerification && <p className={`text-sm ${muted}`}>This request is {niceStatus(currentVerification.verification_status).toLowerCase()}. You can submit additional evidence if NexaPulse requests it.</p>}
         </section>
       )}
