@@ -632,8 +632,8 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
   const isVerification = mode === 'verify';
   const heading = dark ? 'text-white' : 'text-[#2B1720]';
   const muted = dark ? 'text-slate-400' : 'text-[#817177]';
-  const field = \`w-full rounded-xl border px-4 py-3.5 text-[15px] text-[color:inherit] outline-none transition-colors focus:border-[#7A263A] focus:ring-2 focus:ring-[#7A263A]/15 \${dark ? 'border-white/15 bg-white/[0.06] text-white placeholder:text-slate-500' : 'border-[#E7DEDA] bg-white text-[#2B1720] placeholder:text-[#A99BA0]'}\`;
-  const label = \`mb-1.5 block text-[12px] font-semibold \${dark ? 'text-slate-300' : 'text-[#55454A]'}\`;
+  const field = `w-full rounded-xl border px-4 py-3.5 text-[15px] text-[color:inherit] outline-none transition-colors focus:border-[#7A263A] focus:ring-2 focus:ring-[#7A263A]/15 ${dark ? 'border-white/15 bg-white/[0.06] text-white placeholder:text-slate-500' : 'border-[#E7DEDA] bg-white text-[#2B1720] placeholder:text-[#A99BA0]'}`;
+  const label = `mb-1.5 block text-[12px] font-semibold ${dark ? 'text-slate-300' : 'text-[#55454A]'}`;
 
   const friendlyError = (err) => {
     const raw = String(err?.message || err || '').trim();
@@ -800,7 +800,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
   return (
     <div className="fixed inset-0 z-[250] flex items-center justify-center bg-[#211218]/65 p-3 backdrop-blur-sm sm:p-6"
       onClick={() => !loading && onClose?.()}>
-      <style>{\`
+      <style>{`
         @keyframes nx-code-pop { 0% { transform: translateY(7px) scale(.92); opacity: .25; } 70% { transform: translateY(-2px) scale(1.03); } 100% { transform: translateY(0) scale(1); opacity: 1; } }
         @keyframes nx-verify-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(122,38,58,0); } 50% { box-shadow: 0 0 0 5px rgba(122,38,58,.13); } }
         @keyframes nx-verify-shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-4px); } 40%,80% { transform: translateX(4px); } }
@@ -810,9 +810,9 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
         .nx-code-error { animation: nx-verify-shake .34s ease-in-out; }
         .nx-code-success { animation: nx-verify-check .42s cubic-bezier(.2,.8,.2,1) both; }
         @media (prefers-reduced-motion: reduce) { .nx-code-digit,.nx-code-checking,.nx-code-error,.nx-code-success { animation: none !important; } }
-      \`}</style>
+      `}</style>
       <div role="dialog" aria-modal="true" aria-labelledby="nexastore-auth-title"
-        className={\`grid h-[min(760px,94dvh)] max-h-[94dvh] min-h-0 w-full max-w-[880px] grid-rows-[minmax(0,1fr)] grid-cols-1 overflow-hidden rounded-[26px] shadow-[0_28px_90px_rgba(20,8,13,.35)] sm:rounded-[30px] lg:grid-cols-[.88fr_1.12fr] \${dark ? 'border border-white/10 bg-[#151116]' : 'bg-white'}\`}
+        className={`grid h-[min(760px,94dvh)] max-h-[94dvh] min-h-0 w-full max-w-[880px] grid-rows-[minmax(0,1fr)] grid-cols-1 overflow-hidden rounded-[26px] shadow-[0_28px_90px_rgba(20,8,13,.35)] sm:rounded-[30px] lg:grid-cols-[.88fr_1.12fr] ${dark ? 'border border-white/10 bg-[#151116]' : 'bg-white'}`}
         onClick={(event) => event.stopPropagation()}>
 
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#2B1720] p-9 text-white lg:flex xl:p-11">
@@ -836,13 +836,13 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
           <div className="mb-7 flex items-center justify-between">
             <div className="flex items-center gap-2.5 lg:hidden"><NexaLogo size={34} /><span className={heading + ' text-[15px] font-bold'}>NexaStore</span></div>
             <span className="hidden lg:block" />
-            <button type="button" onClick={onClose} aria-label="Close sign in" className={\`ml-auto rounded-xl p-2 transition-colors \${dark ? 'text-slate-400 hover:bg-white/10' : 'text-[#8C7D82] hover:bg-[#F6F3F1]'}\`}><X size={19} /></button>
+            <button type="button" onClick={onClose} aria-label="Close sign in" className={`ml-auto rounded-xl p-2 transition-colors ${dark ? 'text-slate-400 hover:bg-white/10' : 'text-[#8C7D82] hover:bg-[#F6F3F1]'}`}><X size={19} /></button>
           </div>
 
           {isVerification ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex min-h-[420px] max-w-[420px] flex-col justify-center py-4">
-                <div className={\`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-300 \${verificationState === 'success' ? 'bg-emerald-50 text-emerald-600 nx-code-success' : verificationState === 'checking' ? 'bg-[#F4E9EB] text-[#7A263A] nx-code-checking' : 'bg-[#F4E9EB] text-[#7A263A]'}\`}>
+                <div className={`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-300 ${verificationState === 'success' ? 'bg-emerald-50 text-emerald-600 nx-code-success' : verificationState === 'checking' ? 'bg-[#F4E9EB] text-[#7A263A] nx-code-checking' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>
                   {verificationState === 'success' ? <CheckCircle2 size={28} /> : verificationState === 'checking' ? <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#7A263A]/20 border-t-[#7A263A]" /> : <Mail size={27} />}
                 </div>
                 <p className="mb-2 text-[11px] font-semibold tracking-wide text-[#7A263A]">EMAIL VERIFICATION</p>
@@ -854,10 +854,10 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                 </p>
                 <div className="mt-8">
                   <label className={label}>6-digit verification code</label>
-                  <div className={\`flex items-center justify-between gap-2 sm:gap-3 \${verificationState === 'error' ? 'nx-code-error' : ''} \${verificationState === 'checking' ? 'opacity-70' : ''}\`}>
+                  <div className={`flex items-center justify-between gap-2 sm:gap-3 ${verificationState === 'error' ? 'nx-code-error' : ''} ${verificationState === 'checking' ? 'opacity-70' : ''}`}>
                     {verificationCode.map((digit, index) => (
                       <input key={index} ref={(node) => { codeRefs.current[index] = node; }}
-                        aria-label={\`Verification digit \${index + 1}\`} autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                        aria-label={`Verification digit ${index + 1}`} autoComplete={index === 0 ? 'one-time-code' : 'off'}
                         type="text" inputMode="numeric" pattern="[0-9]*" maxLength={index === 0 ? 6 : 1}
                         value={digit} disabled={loading || verificationState === 'success'}
                         onChange={(event) => updateCodeDigit(index, event.target.value)}
@@ -877,7 +877,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                             else codeRefs.current[pasted.length]?.focus();
                           }
                         }}
-                        className={\`h-[58px] min-w-0 flex-1 rounded-xl border text-center text-[24px] font-bold tabular-nums outline-none transition-all duration-200 focus:border-[#7A263A] focus:ring-2 focus:ring-[#7A263A]/20 disabled:opacity-70 \${dark ? 'border-white/15 bg-white/[0.06] text-white' : 'border-[#E7DEDA] bg-white text-[#2B1720]'} \${digit ? 'border-[#C99DA7] nx-code-digit' : ''} \${verificationState === 'success' ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : ''}\`}
+                        className={`h-[58px] min-w-0 flex-1 rounded-xl border text-center text-[24px] font-bold tabular-nums outline-none transition-all duration-200 focus:border-[#7A263A] focus:ring-2 focus:ring-[#7A263A]/20 disabled:opacity-70 ${dark ? 'border-white/15 bg-white/[0.06] text-white' : 'border-[#E7DEDA] bg-white text-[#2B1720]'} ${digit ? 'border-[#C99DA7] nx-code-digit' : ''} ${verificationState === 'success' ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : ''}`}
                       />
                     ))}
                   </div>
@@ -910,9 +910,9 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                   </div>
 
                   {(mode === 'signin' || mode === 'signup') && (
-                    <div className={\`mb-6 grid grid-cols-2 rounded-xl p-1 \${dark ? 'bg-white/[0.06]' : 'bg-[#F6F3F1]'}\`}>
-                      <button type="button" onClick={() => switchMode('signin')} className={\`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors \${mode === 'signin' ? 'bg-white text-[#7A263A] shadow-sm' : muted}\`}>Sign in</button>
-                      <button type="button" onClick={() => switchMode('signup')} className={\`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors \${mode === 'signup' ? 'bg-white text-[#7A263A] shadow-sm' : muted}\`}>Create account</button>
+                    <div className={`mb-6 grid grid-cols-2 rounded-xl p-1 ${dark ? 'bg-white/[0.06]' : 'bg-[#F6F3F1]'}`}>
+                      <button type="button" onClick={() => switchMode('signin')} className={`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${mode === 'signin' ? 'bg-white text-[#7A263A] shadow-sm' : muted}`}>Sign in</button>
+                      <button type="button" onClick={() => switchMode('signup')} className={`rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${mode === 'signup' ? 'bg-white text-[#7A263A] shadow-sm' : muted}`}>Create account</button>
                     </div>
                   )}
 
@@ -926,7 +926,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                     {!isForgot && (
                       <div>
                         <div className="mb-1.5 flex items-center justify-between gap-3"><label htmlFor="nexa-auth-password" className={label + ' mb-0'}>{isRecovery ? 'New password' : 'Password'}</label>{mode === 'signin' && <button type="button" onClick={() => switchMode('forgot')} className="text-[11px] font-semibold text-[#7A263A] hover:text-[#641D2F]">Forgot password?</button>}</div>
-                        <div className="relative"><input id="nexa-auth-password" name={isRecovery ? 'new-password' : 'password'} type={showPassword ? 'text' : 'password'} autoComplete={isSignup || isRecovery ? 'new-password' : 'current-password'} required minLength={isSignup || isRecovery ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup || isRecovery ? 'At least 8 characters' : 'Enter your password'} className={field + ' pr-12'} /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className={\`absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 \${muted}\`}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+                        <div className="relative"><input id="nexa-auth-password" name={isRecovery ? 'new-password' : 'password'} type={showPassword ? 'text' : 'password'} autoComplete={isSignup || isRecovery ? 'new-password' : 'current-password'} required minLength={isSignup || isRecovery ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup || isRecovery ? 'At least 8 characters' : 'Enter your password'} className={field + ' pr-12'} /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 ${muted}`}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
                         {(isSignup || isRecovery) && <p className={muted + ' mt-1.5 text-[11px]'}>Use at least 8 characters. A longer passphrase is even better.</p>}
                       </div>
                     )}
@@ -941,7 +941,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                   )}
                 </div>
               </div>
-              <div className={\`shrink-0 border-t pt-4 \${dark ? 'border-white/10 bg-[#151116]' : 'border-[#EEE5E2] bg-white'}\`}>
+              <div className={`shrink-0 border-t pt-4 ${dark ? 'border-white/10 bg-[#151116]' : 'border-[#EEE5E2] bg-white'}`}>
                 <button type="submit" form="nexa-auth-form" disabled={loading} className="flex w-full items-center justify-center rounded-xl bg-[#7A263A] px-5 py-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#641D2F] disabled:cursor-wait disabled:opacity-55">
                   {loading ? 'Please wait…' : isRecovery ? 'Save new password' : isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Sign in'}
                 </button>
