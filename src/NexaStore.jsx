@@ -2071,20 +2071,14 @@ function StorefrontHome({
             </div>
             <button type="button" onClick={() => onSelectCategory(null)} className="text-[#7A263A] text-[12px] font-bold">All categories <ChevronRight size={14} className="inline" /></button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-            {activeCategories.map(({ name, count }, index) => {
-              const surfaces = ['#F4E9EB', '#F6EBDD', '#E8EEF1', '#F4E3DE'];
-              return (
-                <button key={name} type="button" onClick={() => onSelectCategory(name)} style={{ backgroundColor: surfaces[index % surfaces.length] }} className="group min-h-[142px] rounded-[20px] border border-black/[0.035] p-4 text-left hover:-translate-y-1 hover:shadow-md transition-all">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/80 text-[24px] font-semibold text-[#7A263A]" style={{ fontFamily: 'Georgia, serif' }}>{name.slice(0, 1).toUpperCase()}</span>
-                    <span className="text-[10px] font-medium text-[#8E6872]">{String(index + 1).padStart(2, '0')}</span>
-                  </div>
-                  <p className="mt-5 text-[13px] font-bold text-[#2B1720]">{name}</p>
-                  <p className="mt-0.5 text-[11px] text-[#806B70]">{count} {count === 1 ? 'listing' : 'listings'}</p>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap gap-2.5">
+            {activeCategories.map(({ name, count }) => (
+              <button key={name} type="button" onClick={() => onSelectCategory(name)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5CDD2] bg-[#F4E9EB] px-4 py-2.5 text-[13px] font-semibold text-[#641D2F] transition-colors hover:bg-[#EBD9DE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A263A] focus-visible:ring-offset-2">
+                <span>{name}</span>
+                <span className="text-[11px] font-medium text-[#8E6872]">{count}</span>
+              </button>
+            ))}
           </div>
         </section>
       )}
