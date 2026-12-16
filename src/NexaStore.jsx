@@ -722,7 +722,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     <div className="fixed inset-0 z-[250] flex items-center justify-center bg-[#211218]/65 p-3 backdrop-blur-sm sm:p-6"
       onClick={() => !loading && onClose?.()}>
       <div role="dialog" aria-modal="true" aria-labelledby="nexastore-auth-title"
-        className={`grid max-h-[94dvh] w-full max-w-[880px] grid-cols-1 overflow-hidden rounded-[26px] shadow-[0_28px_90px_rgba(20,8,13,.35)] sm:rounded-[30px] lg:grid-cols-[.88fr_1.12fr] ${dark ? 'border border-white/10 bg-[#151116]' : 'bg-white'}`}
+        className={`grid h-[min(760px,94dvh)] max-h-[94dvh] min-h-0 w-full max-w-[880px] grid-rows-[minmax(0,1fr)] grid-cols-1 overflow-hidden rounded-[26px] shadow-[0_28px_90px_rgba(20,8,13,.35)] sm:rounded-[30px] lg:grid-cols-[.88fr_1.12fr] ${dark ? 'border border-white/10 bg-[#151116]' : 'bg-white'}`}
         onClick={(event) => event.stopPropagation()}>
 
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#2B1720] p-9 text-white lg:flex xl:p-11">
@@ -747,7 +747,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
           </div>
         </aside>
 
-        <section className="relative overflow-y-auto p-5 sm:p-8 lg:p-10">
+        <section className="relative flex min-h-0 flex-col overflow-hidden p-5 sm:p-8 lg:p-10">
           <div className="mb-7 flex items-center justify-between">
             <div className="flex items-center gap-2.5 lg:hidden">
               <NexaLogo size={34} />
@@ -761,7 +761,8 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
           </div>
 
           {isVerification ? (
-            <div className="mx-auto flex min-h-[420px] max-w-[420px] flex-col justify-center py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto flex min-h-[420px] max-w-[420px] flex-col justify-center py-4">
               <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4E9EB] text-[#7A263A]"><CheckCircle2 size={27} /></div>
               <h1 id="nexastore-auth-title" className={heading + ' text-[27px] font-bold leading-tight tracking-[-.025em]'}>Check your inbox.</h1>
               <p className={muted + ' mt-3 text-[14px] leading-6'}>
@@ -778,9 +779,12 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
               {info && <p role="status" className="mt-4 rounded-xl bg-[#F4E9EB] px-3 py-2.5 text-[12px] leading-5 text-[#7A263A]">{info}</p>}
               {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-[12px] leading-5 text-red-700">{error}</p>}
               <button type="button" onClick={() => switchMode('signin')} className="mt-6 text-left text-[13px] font-semibold text-[#7A263A]">Back to sign in</button>
+              </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-[420px] pb-2">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="mx-auto max-w-[420px] pb-2">
               <div className="mb-7">
                 <p className="text-[11px] font-semibold text-[#7A263A]">{isRecovery ? 'ACCOUNT RECOVERY' : isForgot ? 'PASSWORD HELP' : isSignup ? 'JOIN NEXASTORE' : 'WELCOME BACK'}</p>
                 <h1 id="nexastore-auth-title" className={heading + ' mt-2 text-[28px] font-bold leading-[1.12] tracking-[-.025em] sm:text-[31px]'}>
@@ -800,7 +804,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
+              <form id="nexa-auth-form" onSubmit={handleSubmit} className="space-y-4" autoComplete="on">
                 {isSignup && (
                   <div>
                     <label htmlFor="nexa-auth-display-name" className={label}>Display name</label>
@@ -856,10 +860,6 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                 {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-5 text-red-700">{error}</p>}
                 {info && <p role="status" className="rounded-xl border border-[#E5CDD2] bg-[#F8EFF1] px-3.5 py-3 text-[12px] leading-5 text-[#7A263A]">{info}</p>}
 
-                <button type="submit" disabled={loading}
-                  className="mt-2 flex w-full items-center justify-center rounded-xl bg-[#7A263A] px-5 py-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#641D2F] disabled:cursor-wait disabled:opacity-55">
-                  {loading ? 'Please wait…' : isRecovery ? 'Save new password' : isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Sign in'}
-                </button>
               </form>
 
               {isForgot || isRecovery ? (
@@ -871,6 +871,14 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                   ) : 'Your account stays signed in on this device until you sign out.'}
                 </p>
               )}
+                </div>
+              </div>
+              <div className={`shrink-0 border-t pt-4 ${dark ? 'border-white/10 bg-[#151116]' : 'border-[#EEE5E2] bg-white'}`}>
+                <button type="submit" form="nexa-auth-form" disabled={loading}
+                  className="flex w-full items-center justify-center rounded-xl bg-[#7A263A] px-5 py-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#641D2F] disabled:cursor-wait disabled:opacity-55">
+                  {loading ? 'Please wait…' : isRecovery ? 'Save new password' : isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Sign in'}
+                </button>
+              </div>
             </div>
           )}
         </section>
