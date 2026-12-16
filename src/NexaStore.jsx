@@ -566,8 +566,8 @@ async function enrichAppsWithDevelopers(apps) {
   const ids = [...new Set(apps.map((app) => app.dev_id).filter(Boolean))];
   if (!ids.length) return apps;
   try {
-    const profiles = await sbSelect('profiles', `id=in.(${ids.join(',')})&select=id,email,display_name`);
-    const names = Object.fromEntries((profiles || []).map((profile) => [profile.id, profile.display_name || profile.email?.split('@')[0] || null]));
+    const profiles = await sbSelect('public_profiles', `id=in.(${ids.join(',')})&select=id,display_name`);
+    const names = Object.fromEntries((profiles || []).map((profile) => [profile.id, profile.display_name || null]));
     return apps.map((app) => ({ ...app, developer_name: app.developer_name || names[app.dev_id] || null }));
   } catch { return apps; }
 }
@@ -1371,9 +1371,9 @@ function AppDetailModal({ app, session, profile, onClose, onInstall, onOpenAuth,
       } catch {}
       if (app.dev_id) {
         try {
-          const profs = await sbSelect('profiles', `id=eq.${app.dev_id}&select=email,display_name`).catch(() => []);
+          const profs = await sbSelect('public_profiles', `id=eq.${app.dev_id}&select=display_name`).catch(() => []);
           if (!cancelled && profs?.[0]) {
-            const nm = profs[0].display_name || (profs[0].email ? profs[0].email.split('@')[0] : '');
+            const nm = profs[0].display_name || '';
             if (nm) setDevName(nm);
             else {
             }
