@@ -2011,7 +2011,16 @@ function DesktopApp({
       <main className="flex-1 flex flex-col min-w-0">
         <header className={`nexa-store-header sticky top-0 z-20 border-b ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white border-gray-100"}`}>
           <div className="px-8 py-4 flex items-center gap-6">
-            <div className="flex items-center gap-2 shrink-0"><button type="button" onClick={() => setView('home')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100" : "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white" : "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100"}>Games</button></div>
+            <div className="flex items-center gap-2 shrink-0">
+              {view !== 'home' && (
+                <button type="button" onClick={() => { setSearch(''); setView('home'); }} aria-label="Return to home" title="Return to home"
+                  className={dark ? "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full text-[13px] font-semibold text-white bg-white/10 hover:bg-white/15" : "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full text-[13px] font-semibold text-[#7A263A] bg-[#F4E9EB] hover:bg-[#EBD9DD]"}>
+                  <Home size={15} /> Home
+                </button>
+              )}
+              <button type="button" onClick={() => setView('home')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100" : "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button>
+              <button type="button" onClick={() => setView('games')} className={view === 'games' ? "px-5 py-2.5 rounded-full text-sm font-semibold bg-[#7A263A] text-white" : "px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100"}>Games</button>
+            </div>
             <div className="flex-1 max-w-2xl">
               <div className="relative">
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search for apps, games, tools and more..."
@@ -2302,7 +2311,16 @@ function MobileApp({
             <StoreProfileDropdown view={view} setView={setView} session={session} profile={profile} onOpenAuth={onOpenAuth} onSignOut={onSignOut} dark={dark} />
           </div>
         </div>
-        <div className="flex gap-2 px-1 pt-3"><button type="button" onClick={() => setView('home')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button><button type="button" onClick={() => setView('games')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200"}>Games</button></div>
+        <div className="flex gap-2 px-1 pt-3">
+          {view !== 'home' && (
+            <button type="button" onClick={() => { setSearch(''); setView('home'); }} aria-label="Return to home" title="Return to home"
+              className={dark ? "inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-[12px] font-semibold text-white bg-white/10" : "inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-[12px] font-semibold text-[#7A263A] bg-[#F4E9EB]"}>
+              <Home size={15} /> Home
+            </button>
+          )}
+          <button type="button" onClick={() => setView('home')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white"}>Apps</button>
+          <button type="button" onClick={() => setView('games')} className={view === 'games' ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-[#7A263A] text-white" : "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white text-gray-600 border border-gray-200"}>Games</button>
+        </div>
       </>
 
 {view === 'home' && (
