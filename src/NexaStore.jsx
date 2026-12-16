@@ -738,7 +738,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
           <div className="relative z-10 my-12">
             <p className="mb-4 text-[11px] font-semibold text-[#D6A6B1]">YOUR NEXASTORE ACCOUNT</p>
             <h2 className="max-w-[330px] text-[34px] font-bold leading-[1.13] tracking-[-.025em]">Your apps, saved in one place.</h2>
-            <p className="mt-4 max-w-[320px] text-[14px] leading-7 text-[#E4CDD1]">Sign in to keep your wishlist, download history and profile together across visits.</p>
+            <p className="mt-4 max-w-[320px] text-[14px] leading-7 text-[#E4CDD1]">Sign in to keep your wishlist and profile with your account. Your download history stays available on this device.</p>
           </div>
           <div className="relative z-10 space-y-3 border-t border-white/15 pt-5 text-[12px] text-[#E4CDD1]">
             <p>Save apps for later with your wishlist.</p>
@@ -765,7 +765,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
               <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4E9EB] text-[#7A263A]"><CheckCircle2 size={27} /></div>
               <h1 id="nexastore-auth-title" className={heading + ' text-[27px] font-bold leading-tight tracking-[-.025em]'}>Check your inbox.</h1>
               <p className={muted + ' mt-3 text-[14px] leading-6'}>
-                We’ve started setting up your NexaStore account for <strong className={heading}>{pendingEmail}</strong>. Follow the confirmation link in your email to finish creating your account.
+                If this address is eligible for a new account, a confirmation link will arrive at <strong className={heading}>{pendingEmail}</strong>. Follow it to finish signing up. If you already have an account, return to sign in.
               </p>
               <div className={dark ? 'mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4' : 'mt-6 rounded-2xl border border-[#EAE1DE] bg-[#FBF8F7] p-4'}>
                 <p className={heading + ' text-[12px] font-semibold'}>Nothing in your inbox?</p>
@@ -2858,6 +2858,7 @@ function NexaStore() {
         expires_in: Number(params.get('expires_in')) || 3600,
         token_type: params.get('token_type') || 'bearer',
       });
+      setSession(accessToken);
       if (params.get('type') === 'recovery') {
         setAuthInitialMode('recovery');
         setShowAuthModal(true);
