@@ -1765,10 +1765,10 @@ function StorefrontHome({
       <section className="grid overflow-hidden rounded-[28px] md:rounded-[32px] bg-[#2B1720] lg:grid-cols-[1.04fr_.96fr]">
         <div className="relative z-10 flex flex-col justify-center px-6 py-9 sm:px-9 md:px-11 md:py-12">
           <h1 className="nexa-home-hero-title max-w-[600px] text-[34px] sm:text-[42px] lg:text-[48px] leading-[1.15] font-bold tracking-[-.025em] text-[#FFF8F5]">
-            Good apps should feel like a small win.
+            Free apps, useful tools and games to download.
           </h1>
           <p className="max-w-[510px] mt-4 text-[14px] sm:text-[15px] leading-7 text-[#E4CDD1]">
-            Find tools that save you a few clicks, useful little utilities, and games that make a break worth taking.
+            Each listing shows what an app does, its screenshots, version notes and available downloads.
           </p>
           <div className="flex flex-wrap gap-3 mt-7">
             <button type="button" onClick={onBrowseApps} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F4E9EB] px-5 py-3 text-[13px] font-bold text-[#641D2F] hover:bg-white">
@@ -1801,8 +1801,8 @@ function StorefrontHome({
             ) : featuredApp ? (
               <button type="button" onClick={() => onOpenApp(featuredApp)} className="block w-full text-left rounded-[24px] bg-white p-5 sm:p-6 shadow-[0_18px_50px_rgba(43,23,32,.12)] hover:-translate-y-1 transition-transform">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="rounded-full bg-[#F4E9EB] px-3 py-1.5 text-[10px] font-bold text-[#7A263A]">{featuredApp.category || 'App listing'}</span>
-                  <span className="text-[10px] font-semibold text-[#8C626C]">Recently added</span>
+                  <span className="text-[11px] font-semibold text-[#7A263A]">{featuredApp.category || 'App listing'}</span>
+                  <span className="text-[10px] font-medium text-[#8C626C]">Free listing</span>
                 </div>
                 <div className="mt-4 h-[132px] sm:h-[154px] overflow-hidden rounded-2xl border border-[#F0E8E6] bg-[#F7F0EF] flex items-center justify-center">
                   {featuredScreenshot ? (
@@ -1863,7 +1863,7 @@ function StorefrontHome({
           <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <div>
               <h2 className={heading + ' text-[22px] sm:text-[25px] font-bold tracking-tight'}>Browse by what you need.</h2>
-              <p className={muted + ' text-[13px] mt-1'}>Go straight to the kind of thing you came looking for.</p>
+              <p className={muted + ' text-[13px] mt-1'}>Choose a category to narrow the current app catalogue.</p>
             </div>
             <button type="button" onClick={() => onSelectCategory(null)} className="text-[#7A263A] text-[12px] font-bold">All categories <ChevronRight size={14} className="inline" /></button>
           </div>
@@ -1889,7 +1889,7 @@ function StorefrontHome({
         <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
           <div>
             <h2 className={heading + ' text-[22px] sm:text-[25px] font-bold tracking-tight'}>Fresh from the shelf.</h2>
-            <p className={muted + ' text-[13px] mt-1'}>The latest listings, without making you dig for them.</p>
+            <p className={muted + ' text-[13px] mt-1'}>Recently added free apps and utilities from the NexaStore catalogue.</p>
           </div>
           <button type="button" onClick={onBrowseApps} className="text-[#7A263A] text-[12px] font-bold">See the whole shelf <ChevronRight size={14} className="inline" /></button>
         </div>
@@ -1914,7 +1914,7 @@ function StorefrontHome({
           <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <div>
               <h2 className="text-[22px] sm:text-[25px] font-bold tracking-tight text-[#233640]">Save a little room for play.</h2>
-              <p className="mt-1 text-[13px] text-[#647780]">Games have their own shelf, too.</p>
+              <p className="mt-1 text-[13px] text-[#647780]">Browse available games separately from apps and utilities.</p>
             </div>
             <button type="button" onClick={onBrowseGames} className="rounded-xl bg-[#314B58] px-4 py-2.5 text-[12px] font-bold text-white hover:bg-[#233640]">See all games <ChevronRight size={14} className="inline" /></button>
           </div>
@@ -1928,7 +1928,7 @@ function StorefrontHome({
         <section className={dark ? 'rounded-[26px] border border-white/10 bg-white/[0.04] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4' : 'rounded-[26px] border border-[#E8DAD8] bg-[#F4E9EB] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4'}>
           <div className="max-w-xl">
             <h2 className={heading + ' text-xl sm:text-2xl font-bold tracking-tight'}>There is more to a screen than work.</h2>
-            <p className={muted + ' mt-2 text-sm leading-6'}>The Games shelf is ready for its next release. Take a look around.</p>
+            <p className={muted + ' mt-2 text-sm leading-6'}>Game listings appear here when a title is available to browse and download.</p>
           </div>
           <button type="button" onClick={onBrowseGames} className="rounded-xl bg-[#7A263A] px-5 py-3 text-[13px] font-bold text-white">Visit Games <ChevronRight size={15} className="inline" /></button>
         </section>
@@ -1936,7 +1936,7 @@ function StorefrontHome({
 
       <section className={dark ? 'rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 sm:px-7' : 'rounded-2xl border border-[#E8DAD8] bg-white px-5 py-4 sm:px-7'}>
         <p className={muted + ' text-[13px] leading-6'}>
-          A good find is simple: search the shelf, open a listing to see what it does, then download the release when it fits.
+          Open a NexaStore listing to read its description, check screenshots and version details, then download the available files.
         </p>
       </section>
     </div>
