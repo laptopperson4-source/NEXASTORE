@@ -65,7 +65,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [subject, setSubject] = useState('individual');
   const [organizationId, setOrganizationId] = useState('');
   const [form, setForm] = useState({ legal_full_name: '', phone_number: '', country_code: '' });
-  const [orgForm, setOrgForm] = useState({ legal_name: '', country_code: '', registration_status: 'registered', registration_number: '', registered_address: '' });
+  const [orgForm, setOrgForm] = useState({ legal_name: '', country_code: '', registration_status: 'unregistered', registration_number: '', registered_address: '' });
+  const [representative, setRepresentative] = useState({ representative_full_name: '', representative_title: '' });
   const [files, setFiles] = useState({});
   const [adminQueue, setAdminQueue] = useState([]);
   const [adminEvidence, setAdminEvidence] = useState({});
@@ -182,6 +183,9 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     return rows.find(v => ['pending','needs_more_info'].includes(v.verification_status)) || rows[0] || null;
   }, [verifications, subject, activeOrganization, organizationId]);
   const currentEvidence = evidence.filter(e => e.verification_id === currentVerification?.id);
+  useEffect(() => {
+    setRepresentative({ representative_full_name: currentVerification?.representative_full_name || '', representative_title: currentVerification?.representative_title || '' });
+  }, [currentVerification?.id]);
   const canEditEvidence = !currentVerification || ['pending','needs_more_info'].includes(currentVerification.verification_status);
 
   const setField = (key, value) => setForm(old => ({ ...old, [key]: value }));
@@ -241,6 +245,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       } else {
         await saveOrganizationDetails();
       }
+      if (subject === 'organization' && (!representative.representative_full_name.trim() || !representative.representative_title.trim())) throw new Error('Enter the representative legal name and position.');
       let verificationId = currentVerification && ['pending','needs_more_info'].includes(currentVerification.verification_status)
         ? currentVerification.id : null;
       if (!verificationId) {
@@ -250,10 +255,14 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
           organization_id: subject === 'organization' ? activeOrganization?.id : null,
           verification_status: 'pending',
           evidence_manifest: [],
+          representative_full_name: subject === 'organization' ? representative.representative_full_name.trim() : null,
+          representative_title: subject === 'organization' ? representative.representative_title.trim() : null,
         };
         const created = await insertRows('developer_verifications', row, token);
         verificationId = created?.[0]?.id;
         if (!verificationId) throw new Error('Could not create a verification request.');
+      } else if (subject === 'organization') {
+        await updateRows('developer_verifications', `id=eq.${verificationId}`, { representative_full_name: representative.representative_full_name.trim(), representative_title: representative.representative_title.trim() }, token);
       }
       const required = subject === 'individual'
         ? ['individual_identity']
@@ -452,6 +461,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
           <div className="flex flex-wrap gap-2"><button onClick={()=>setSubject('individual')} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='individual'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Individual</button>{organizations.length>0&&<button onClick={()=>{setSubject('organization');if(!organizationId)setOrganizationId(organizations[0].id);}} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='organization'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Organisation</button>}</div>
           {subject==='organization' && (!activeOrganization || !canManageActiveOrganization) && <p className={`text-sm ${muted}`}>Only an active organisation owner or manager can submit verification. Your organisation administrator can complete this step.</p>}
           {subject==='individual' && developer && <EvidenceUpload field={field} muted={muted} files={files} setFiles={setFiles} existing={currentEvidence} disabled={!canEditEvidence || busy} items={[{type:'individual_identity',label:'Government-issued identity document',required:true},{type:'address_proof',label:'Proof of address (optional)',required:false}]}/>}
+          {subject==='organization' && activeOrganization && canManageActiveOrganization && <div className="grid md:grid-cols-2 gap-3"><label className={`text-xs font-semibold ${muted}`}>Representative legal full name<input className={`${field} mt-1.5`} value={representative.representative_full_name} onChange={e=>setRepresentative(o=>({...o,representative_full_name:e.target.value}))} placeholder="Name as shown on identity document"/></label><label className={`text-xs font-semibold ${muted}`}>Representative position / role<input className={`${field} mt-1.5`} value={representative.representative_title} onChange={e=>setRepresentative(o=>({...o,representative_title:e.target.value}))} placeholder="e.g. Director, Founder, Authorised Representative"/></label></div>}
           {subject==='organization' && activeOrganization && canManageActiveOrganization && <EvidenceUpload field={field} muted={muted} files={files} setFiles={setFiles} existing={currentEvidence} disabled={!canEditEvidence || busy} items={[...(activeOrganization.registration_status==='registered'?[{type:'organisation_registration',label:'Certificate of incorporation or equivalent',required:true}]:[]),{type:'representative_identity',label:'Representative government-issued ID',required:true},{type:'authority_proof',label:'Proof of authority to represent the organisation',required:true},{type:'address_proof',label:'Additional proof of registered address (optional)',required:false}]}/>}
           {currentVerification && <p className={`text-xs ${muted}`}>Request created {new Date(currentVerification.created_at).toLocaleDateString()}. Existing evidence remains private and is visible only to the relevant organisation managers and NexaPulse reviewers.</p>}
           {canEditEvidence && (subject==='individual'?!!developer:!!activeOrganization && canManageActiveOrganization) && <button disabled={busy} onClick={submitVerification} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-5 py-3 text-sm font-semibold disabled:opacity-50"><Upload size={16}/>{busy?'Submitting…':'Submit for verification'}</button>}
