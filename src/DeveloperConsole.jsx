@@ -77,6 +77,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [adminOrganizations, setAdminOrganizations] = useState([]);
   const [adminDeveloperProfiles, setAdminDeveloperProfiles] = useState([]);
   const [adminAuditLogs, setAdminAuditLogs] = useState([]);
+  const [accountReasons, setAccountReasons] = useState({});
 
   const panel = dark ? 'bg-white/[0.045] border-white/10' : 'bg-white border-[#eadfe1]';
   const heading = dark ? 'text-white' : 'text-[#2b1720]';
@@ -335,6 +336,29 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     finally { setBusy(false); }
   };
 
+  const setAccountStatus = async (subjectType, subjectId, status) => {
+    const key = `${subjectType}:${subjectId}`;
+    const reason = (accountReasons[key] || '').trim();
+    if (!reason) {
+      setError('Enter a reason before changing an account status.');
+      return;
+    }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await rpc('set_developer_account_status', {
+        p_subject_type: subjectType,
+        p_subject_id: subjectId,
+        p_status: status,
+        p_reason: reason,
+      }, token);
+      setNotice(`${subjectType === 'individual' ? 'Developer' : 'Organisation'} account ${status === 'suspended' ? 'suspended' : 'reactivated'}.`);
+      setAccountReasons(old => ({ ...old, [key]: '' }));
+      await load();
+    } catch (e) {
+      setError(e.message || 'Could not change account status.');
+    } finally { setBusy(false); }
+  };
+
   const review = async (item, decision) => {
     setBusy(true); setError('');
     try {
@@ -428,9 +452,25 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
             <h3 className={`font-semibold ${heading}`}>Developer accounts <span className={`text-xs font-normal ${muted}`}>({adminDeveloperProfiles.length})</span></h3>
             {adminDeveloperProfiles.length === 0 && <p className={`text-sm ${muted}`}>No individual developer accounts yet.</p>}
             <div className="grid md:grid-cols-2 gap-2">
-              {adminDeveloperProfiles.map(developerAccount => <div key={developerAccount.user_id} className={`rounded-xl border p-3 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
-                <div className="flex items-start justify-between gap-2"><div><p className={`text-sm font-semibold ${heading}`}>{developerAccount.legal_full_name || developerAccount.display_name}</p><p className={`text-xs mt-1 ${muted}`}>{developerAccount.display_name} · {developerAccount.country_code || 'Country not supplied'}</p></div><span className={`text-[11px] rounded-full px-2 py-1 ${statusTone(developerAccount.account_status)}`}>{niceStatus(developerAccount.account_status)}</span></div>
-              </div>)}
+              {adminDeveloperProfiles.map(developerAccount => {
+                const key = `individual:${developerAccount.user_id}`;
+                return <div key={developerAccount.user_id} className={`rounded-xl border p-3 space-y-2 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
+                  <div className="flex items-start justify-between gap-2"><div><p className={`text-sm font-semibold ${heading}`}>{developerAccount.legal_full_name || developerAccount.display_name}</p><p className={`text-xs mt-1 ${muted}`}>{developerAccount.display_name} · {developerAccount.country_code || 'Country not supplied'}</p></div><span className={`text-[11px] rounded-full px-2 py-1 ${statusTone(developerAccount.account_status)}`}>{niceStatus(developerAccount.account_status)}</span></div>
+                  {['active','suspended'].includes(developerAccount.account_status) && <><input className={field} value={accountReasons[key] || ''} onChange={e=>setAccountReasons(old=>({...old,[key]:e.target.value}))} placeholder="Reason for status change"/><button disabled={busy || !(accountReasons[key] || '').trim()} onClick={()=>setAccountStatus('individual',developerAccount.user_id,developerAccount.account_status==='suspended'?'active':'suspended')} className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 ${developerAccount.account_status==='suspended'?'bg-emerald-700 text-white':'bg-red-50 text-red-700'}`}>{developerAccount.account_status==='suspended'?'Reactivate account':'Suspend account'}</button></>}
+                </div>;
+              })}
+            </div>
+          </div>
+          <div className="border-t border-current/10 pt-4 space-y-3">
+            <h3 className={`font-semibold ${heading}`}>Organisation accounts <span className={`text-xs font-normal ${muted}`}>({adminOrganizations.length})</span></h3>
+            <div className="grid md:grid-cols-2 gap-2">
+              {adminOrganizations.map(org => {
+                const key = `organization:${org.id}`;
+                return <div key={org.id} className={`rounded-xl border p-3 space-y-2 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
+                  <div className="flex items-start justify-between gap-2"><div><p className={`text-sm font-semibold ${heading}`}>{org.display_name}</p><p className={`text-xs mt-1 ${muted}`}>{org.legal_name} · {org.country_code || 'Country not supplied'}</p></div><span className={`text-[11px] rounded-full px-2 py-1 ${statusTone(org.account_status)}`}>{niceStatus(org.account_status)}</span></div>
+                  {['active','suspended'].includes(org.account_status) && <><input className={field} value={accountReasons[key] || ''} onChange={e=>setAccountReasons(old=>({...old,[key]:e.target.value}))} placeholder="Reason for status change"/><button disabled={busy || !(accountReasons[key] || '').trim()} onClick={()=>setAccountStatus('organization',org.id,org.account_status==='suspended'?'active':'suspended')} className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 ${org.account_status==='suspended'?'bg-emerald-700 text-white':'bg-red-50 text-red-700'}`}>{org.account_status==='suspended'?'Reactivate organisation':'Suspend organisation'}</button></>}
+                </div>;
+              })}
             </div>
           </div>
           <div className="border-t border-current/10 pt-4 space-y-3">
