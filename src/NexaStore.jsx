@@ -2148,7 +2148,7 @@ function StorefrontHome({
 }
 
 function DesktopApp({
-  view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenApp, installState, isOwned, onProfileUpdated, dark = false, setTheme }) {
+  view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenApp, installState, isOwned, onProfileUpdated, dark = false, themeMode = 'system', setTheme }) {
   const hx = dark ? 'text-slate-100' : 'text-gray-900';
   const sx = dark ? 'text-slate-400' : 'text-gray-500';
   const pageBg = dark
@@ -2319,7 +2319,7 @@ function DesktopApp({
           <div className="rounded-2xl border p-4 bg-white border-gray-100">
             <div className="mb-3"><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose how NexaStore looks on this account.</p></div>
             <div className="flex flex-wrap gap-2">
-              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={theme === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
+              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={themeMode === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
             </div>
             <p className="text-xs text-gray-500 mt-3">System follows your device appearance. Your account preference does not carry over when you sign out.</p>
           </div>
@@ -2436,7 +2436,7 @@ function MobileBottomNav({ view, setView, dark = false }) {
 }
 
 function MobileApp({
-  view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenApp, installState, isOwned, onProfileUpdated, dark = false, setTheme }) {
+  view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, categories, onOpenAuth, onSignOut, onOpenApp, installState, isOwned, onProfileUpdated, dark = false, themeMode = 'system', setTheme }) {
   const hx = dark ? 'text-slate-100' : 'text-gray-900';
   const sx = dark ? 'text-slate-400' : 'text-gray-500';
   const cardx = dark ? 'bg-white/[0.07] border border-white/10' : 'bg-white';
@@ -2626,7 +2626,7 @@ function MobileApp({
           <div className={dark ? "rounded-2xl border p-4 bg-white/[0.06] border-white/10" : "rounded-2xl border p-4 bg-white border-gray-100"}>
             <div className="mb-3"><p className="text-sm font-semibold">Appearance</p><p className="text-xs text-gray-500 mt-1">Choose how NexaStore looks on this account.</p></div>
             <div className="flex flex-wrap gap-2">
-              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={theme === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
+              {['system', 'light', 'dark'].map((mode) => <button key={mode} type="button" onClick={() => setTheme?.(mode)} aria-pressed={themeMode === mode} className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize ${theme === mode ? 'bg-[#7A263A] text-white' : 'bg-[#F4E9EB] text-[#7A263A]'}`}>{mode}</button>)}
             </div>
             <p className={`text-xs mt-3 ${dark ? 'text-slate-400' : 'text-gray-500'}`}>System follows your device appearance. Your account preference does not carry over when you sign out.</p>
           </div>
@@ -3118,7 +3118,7 @@ function NexaStore() {
   };
 
   const shared = {
-    view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, dark, theme, setTheme,
+    view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, dark, theme, themeMode, setTheme,
     categories, onOpenAuth: () => { setAuthInitialMode('signin'); setShowAuthModal(true); }, onSignOut: handleSignOut,
     onOpenApp: (app) => setSelectedApp(app), installState, showToast, isOwned, onProfileUpdated: setProfile,
   };
