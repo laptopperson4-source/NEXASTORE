@@ -205,7 +205,7 @@ drop policy if exists developer_verifications_insert_subject on public.developer
 create policy developer_verifications_insert_subject on public.developer_verifications for insert to authenticated
  with check(verification_status='pending' and reviewed_by is null and reviewed_at is null and reviewer_notes is null
   and ((subject_type='individual' and developer_user_id=(select auth.uid()))
-   or (subject_type='organization' and (select private.is_organization_manager(organization_id))));
+   or (subject_type='organization' and (select private.is_organization_manager(organization_id)))));
 drop policy if exists developer_verifications_read_subject_or_admin on public.developer_verifications;
 create policy developer_verifications_read_subject_or_admin on public.developer_verifications for select to authenticated
  using(developer_user_id=(select auth.uid()) or (select private.is_platform_admin()) or
