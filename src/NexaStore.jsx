@@ -221,7 +221,7 @@ async function sbSignIn(email, password) {
 async function sbVerifySignupCode(email, token) {
   const r = await fetch(`${AUTHAPI}/verify`, {
     method: 'POST',
-    body: JSON.stringify({ email, token: String(token).replace(/\\D/g, ''), type: 'signup' }),
+    body: JSON.stringify({ email, token: String(token).replace(/\D/g, ''), type: 'signup' }),
     headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
   });
   if (!r.ok) {
