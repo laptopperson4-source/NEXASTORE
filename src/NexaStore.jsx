@@ -746,12 +746,9 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
 
       if (isSignup) {
         const result = await sbSignUp(cleanEmail, password, displayName.trim());
-        const authSession = result?.session || result;
-        const accessToken = authSession?.access_token || result?.access_token;
-        if (accessToken) {
-          // A confirmed-email signup must not silently bypass the OTP step.
-          throw new Error('Email confirmation is currently disabled in the authentication settings. Enable Confirm email in Supabase to require the verification code.');
-        }
+        // Always show the OTP screen after a successful signup. Some GoTrue
+        // configurations may return a session alongside the user response;
+        // that must not prevent the code-entry UI from appearing.
         setPendingEmail(cleanEmail);
         setEmail(cleanEmail);
         setVerificationCode(['', '', '', '', '', '']);
