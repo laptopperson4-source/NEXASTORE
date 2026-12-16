@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import DeveloperConsole from './DeveloperConsole.jsx';
 import { Search, Download, Home, Compass, Grid, TrendingUp, Bell, Package, Heart, ChevronRight, Zap, Wrench, Code, X, Gamepad2, Play, DollarSign, Star, CheckSquare, Eye, EyeOff, LogOut, Upload, Image as ImageIcon, Share2, User, ArrowLeft, AlertCircle, CheckCircle2, Lock, Pencil, MessageCircle, Settings, Mail } from 'lucide-react';
 
 const SUPABASE_URL = "https://mapswtriwoxlscjdakpk.supabase.co";
@@ -1100,7 +1101,7 @@ class AppErrorBoundary extends React.Component {
 }
 
 
-function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated, dark, onToggleTheme }) {
+function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated, onOpenDeveloper, dark, onToggleTheme }) {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarErr, setAvatarErr] = useState('');
   const [editingName, setEditingName] = useState(false);
@@ -1225,6 +1226,11 @@ function ProfileView({ session, profile, onSignOut, onOpenAuth, onProfileUpdated
 
       {/* Actions */}
       <div className="space-y-2">
+        {session && <button type="button" onClick={onOpenDeveloper}
+          className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border ${card} hover:opacity-90`}>
+          <span className={`flex items-center gap-3 font-semibold text-[14px] ${text}`}><Code size={18} className="text-[#7A263A]" /> Developer Console</span>
+          <ChevronRight size={17} className={subtext} />
+        </button>}
         <button type="button" onClick={() => setShowSupport(true)}
           className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border ${card} hover:opacity-90`}>
           <span className={`flex items-center gap-3 font-semibold text-[14px] ${text}`}>
@@ -1927,6 +1933,7 @@ function StoreProfileDropdown({ view, setView, session, profile, onOpenAuth, onS
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'installed', label: 'Installed', icon: CheckSquare },
     { id: 'settings', label: 'Settings', icon: Settings },
+    ...(session ? [{ id: 'developer', label: 'Developer Console', icon: Code }] : []),
   ];
   return (
     <div className="relative shrink-0">
@@ -2363,6 +2370,10 @@ function DesktopApp({
             )}
 
       
+      {view === 'developer' && (
+        <DeveloperConsole session={session} profile={profile} onOpenAuth={onOpenAuth} dark={dark} />
+      )}
+
       {view === 'settings' && (
         <div className="max-w-2xl mx-auto w-full px-4 md:px-0 py-6">
           <h1 className="text-2xl font-bold mb-2">Settings</h1>
@@ -2388,6 +2399,7 @@ function DesktopApp({
                   onOpenAuth={onOpenAuth}
                   dark={dark}
                   onToggleTheme={setTheme}
+                  onOpenDeveloper={() => setView('developer')}
                 />
               </div>
             )}
@@ -2466,7 +2478,7 @@ function MobileBottomNav({ view, setView, dark = false }) {
     { id: 'profile', label: 'Profile', icon: User },
   ];
   const libraryDetailViews = ['installed', 'downloads', 'wishlist'];
-  const activeTab = libraryDetailViews.includes(view) ? 'library' : view;
+  const activeTab = view === 'developer' ? 'profile' : libraryDetailViews.includes(view) ? 'library' : view;
   return (
     <nav className={`nexa-mobile-nav fixed bottom-0 inset-x-0 z-30 md:hidden backdrop-blur-md border-t ${dark ? "bg-[#0e1526]/95 border-white/10" : "bg-white/95 border-gray-200"}`}>
       <div className="flex items-stretch max-w-lg mx-auto">
@@ -2670,6 +2682,10 @@ function MobileApp({
 
       
 
+      {view === 'developer' && (
+        <DeveloperConsole session={session} profile={profile} onOpenAuth={onOpenAuth} dark={dark} />
+      )}
+
       {view === 'settings' && (
         <div className="px-4 py-6">
           <h1 className="text-2xl font-bold mb-2">Settings</h1>
@@ -2721,6 +2737,7 @@ function MobileApp({
               onOpenAuth={onOpenAuth}
               dark={dark}
               onToggleTheme={setTheme}
+              onOpenDeveloper={() => setView('developer')}
             />
           </div>
         </div>
