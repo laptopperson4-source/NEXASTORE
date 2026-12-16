@@ -620,7 +620,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [pendingEmail, setPendingEmail] = useState('');
-  const [verificationCode, setVerificationCode] = useState(['', '', '', '', '']);
+  const [verificationCode, setVerificationCode] = useState(['', '', '', '', '', '']);
   const [verificationState, setVerificationState] = useState('idle');
   const codeRefs = useRef([]);
 
@@ -653,7 +653,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
-    setVerificationCode(['', '', '', '', '']);
+    setVerificationCode(['', '', '', '', '', '']);
     setVerificationState('idle');
     resetMessages();
   };
@@ -666,8 +666,8 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
   };
 
   const submitVerification = async (codeValue) => {
-    const code = String(codeValue || verificationCode.join('')).replace(/\D/g, '').slice(0, 5);
-    if (code.length !== 5 || loading || verificationState === 'success') return;
+    const code = String(codeValue || verificationCode.join('')).replace(/\D/g, '').slice(0, 6);
+    if (code.length !== 6 || loading || verificationState === 'success') return;
     setLoading(true);
     setVerificationState('checking');
     resetMessages();
@@ -682,7 +682,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     } catch (err) {
       setVerificationState('error');
       setError(friendlyError(err));
-      setVerificationCode(['', '', '', '', '']);
+      setVerificationCode(['', '', '', '', '', '']);
       window.setTimeout(() => codeRefs.current[0]?.focus(), 80);
       setLoading(false);
     }
@@ -698,14 +698,14 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
       return;
     }
     const next = [...verificationCode];
-    const pasted = digits.slice(0, 5 - index).split('');
+    const pasted = digits.slice(0, 6 - index).split('');
     pasted.forEach((digit, offset) => { next[index + offset] = digit; });
     setVerificationCode(next);
     setVerificationState('idle');
     resetMessages();
-    const nextIndex = Math.min(index + pasted.length, 4);
-    if (next.join('').length === 5) {
-      codeRefs.current[4]?.blur();
+    const nextIndex = Math.min(index + pasted.length, 5);
+    if (next.join('').length === 6) {
+      codeRefs.current[5]?.blur();
       submitVerification(next.join(''));
     } else {
       codeRefs.current[nextIndex]?.focus();
@@ -754,7 +754,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
         }
         setPendingEmail(cleanEmail);
         setEmail(cleanEmail);
-        setVerificationCode(['', '', '', '', '']);
+        setVerificationCode(['', '', '', '', '', '']);
         setVerificationState('idle');
         setPassword('');
         setConfirmPassword('');
@@ -786,7 +786,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
     resetMessages();
     try {
       await sbResendSignup(target);
-      setVerificationCode(['', '', '', '', '']);
+      setVerificationCode(['', '', '', '', '', '']);
       setVerificationState('idle');
       setInfo('A new verification code has been requested. Check your inbox and spam folder.');
       codeRefs.current[0]?.focus();
@@ -850,30 +850,30 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                   {verificationState === 'success' ? 'Email verified.' : 'Enter your verification code.'}
                 </h1>
                 <p className={muted + ' mt-3 text-[14px] leading-6'}>
-                  We sent a 5-digit code to <strong className={heading}>{pendingEmail}</strong>. Enter it below to activate your NexaStore account.
+                  We sent a 6-digit code to <strong className={heading}>{pendingEmail}</strong>. Enter it below to activate your NexaStore account.
                 </p>
                 <div className="mt-8">
-                  <label className={label}>5-digit verification code</label>
+                  <label className={label}>6-digit verification code</label>
                   <div className={\`flex items-center justify-between gap-2 sm:gap-3 \${verificationState === 'error' ? 'nx-code-error' : ''} \${verificationState === 'checking' ? 'opacity-70' : ''}\`}>
                     {verificationCode.map((digit, index) => (
                       <input key={index} ref={(node) => { codeRefs.current[index] = node; }}
                         aria-label={\`Verification digit \${index + 1}\`} autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                        type="text" inputMode="numeric" pattern="[0-9]*" maxLength={index === 0 ? 5 : 1}
+                        type="text" inputMode="numeric" pattern="[0-9]*" maxLength={index === 0 ? 6 : 1}
                         value={digit} disabled={loading || verificationState === 'success'}
                         onChange={(event) => updateCodeDigit(index, event.target.value)}
                         onKeyDown={(event) => {
                           if (event.key === 'Backspace' && !verificationCode[index] && index > 0) codeRefs.current[index - 1]?.focus();
                           if (event.key === 'ArrowLeft' && index > 0) codeRefs.current[index - 1]?.focus();
-                          if (event.key === 'ArrowRight' && index < 4) codeRefs.current[index + 1]?.focus();
+                          if (event.key === 'ArrowRight' && index < 5) codeRefs.current[index + 1]?.focus();
                         }}
                         onPaste={(event) => {
                           event.preventDefault();
-                          const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 5);
+                          const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
                           if (pasted) {
                             const next = [...verificationCode];
                             pasted.split('').forEach((digit, i) => { next[i] = digit; });
                             setVerificationCode(next);
-                            if (pasted.length === 5) submitVerification(next.join(''));
+                            if (pasted.length === 6) submitVerification(next.join(''));
                             else codeRefs.current[pasted.length]?.focus();
                           }
                         }}
@@ -881,7 +881,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                       />
                     ))}
                   </div>
-                  <p className={muted + ' mt-3 text-[11px]'}>{verificationState === 'checking' ? 'Checking your code…' : verificationState === 'success' ? 'Your email address has been confirmed.' : 'The code is verified automatically once all five digits are entered.'}</p>
+                  <p className={muted + ' mt-3 text-[11px]'}>{verificationState === 'checking' ? 'Checking your code…' : verificationState === 'success' ? 'Your email address has been confirmed.' : 'The code is verified automatically once all six digits are entered.'}</p>
                 </div>
                 {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-5 text-red-700">{error}</p>}
                 {info && <p role="status" className="mt-4 rounded-xl bg-[#F4E9EB] px-3.5 py-3 text-[12px] leading-5 text-[#7A263A]">{info}</p>}
@@ -905,7 +905,7 @@ function AuthModal({ onClose, onAuth, session, initialMode = 'signin', dark = fa
                       {isRecovery ? 'Choose a new password.' : isForgot ? 'Reset your password.' : isSignup ? 'Create your account.' : 'Sign in to NexaStore.'}
                     </h1>
                     <p className={muted + ' mt-2 text-[13px] leading-6'}>
-                      {isRecovery ? 'Set a new password for your NexaStore account.' : isForgot ? 'Enter the email address linked to your account. We’ll send a reset link if it exists.' : isSignup ? 'Create an account. We’ll email you a 5-digit code to verify your address before you can sign in.' : 'Your wishlist and download history are waiting for you.'}
+                      {isRecovery ? 'Set a new password for your NexaStore account.' : isForgot ? 'Enter the email address linked to your account. We’ll send a reset link if it exists.' : isSignup ? 'Create an account. We’ll email you a 6-digit code to verify your address before you can sign in.' : 'Your wishlist and download history are waiting for you.'}
                     </p>
                   </div>
 
