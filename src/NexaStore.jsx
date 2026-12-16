@@ -2822,7 +2822,10 @@ function MobileApp({
    ============================================ */
 
 function NexaStore() {
-  const [view, setView] = useState('home');
+  const [view, setView] = useState(() => {
+    try { return new URLSearchParams(window.location.search).has('developer_invite') ? 'developer' : 'home'; }
+    catch { return 'home'; }
+  });
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [allApps, setAllApps] = useState([]);
