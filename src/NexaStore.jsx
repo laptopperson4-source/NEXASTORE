@@ -2895,6 +2895,7 @@ function NexaStore() {
     if (profile?.id) saveTheme(next, profile.id);
   };
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const recoveryReturnRef = useRef(false);
   const [fatalError, setFatalError] = useState(null);
   const [installState, setInstallState] = useState(null);
   const showToast = (message, type = 'info', duration = 4200) => {
@@ -2984,6 +2985,7 @@ function NexaStore() {
       });
       setSession(accessToken);
       if (params.get('type') === 'recovery') {
+        recoveryReturnRef.current = true;
         setAuthInitialMode('recovery');
         setShowAuthModal(true);
       }
@@ -3019,7 +3021,7 @@ function NexaStore() {
               if (!cancelled) {
                 setProfile(prof);
                 setThemeMode(loadTheme(user.id));
-                if (user?.id && !hasCompletedOnboarding(user.id)) setShowOnboarding(true);
+                if (user?.id && !hasCompletedOnboarding(user.id) && !recoveryReturnRef.current) setShowOnboarding(true);
               }
             }
           } catch {}
