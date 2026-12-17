@@ -3191,7 +3191,6 @@ function NexaStore() {
           return;
         }
         if (token === session) return;
-        setSession(token);
         const user = await sbGetProfile(token);
         if (!active || !user) return;
         const profiles = await sbSelect('profiles', `id=eq.${user.id}`, token).catch(() => []);
@@ -3204,7 +3203,10 @@ function NexaStore() {
           },
           user
         );
-        if (active) setProfile(nextProfile);
+        if (active) {
+          setProfile(nextProfile);
+          setSession(token);
+        }
       } catch (error) {
         console.warn('[NexaStore] Session synchronisation failed:', error?.message || error);
       } finally {
