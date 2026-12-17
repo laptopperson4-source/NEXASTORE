@@ -2702,11 +2702,11 @@ function MobileApp({
       {(view === 'charts' || view === 'discover' || view === 'games') && (
         <div className="px-4 mb-8">
           <h1 className="text-[22px] font-bold mb-4">{view === 'games' ? 'Games' : 'Apps'}</h1>
-          <div className="grid grid-cols-3 gap-x-3 gap-y-5">
+          {loading && view === 'games' ? <AppGridSkeleton dark={dark} count={9} mobile /> : <div className="grid grid-cols-3 gap-x-3 gap-y-5">
             {filteredApps.filter(app => view === 'games' ? /game/i.test(app.category || '') : !/game/i.test(app.category || '')).map((app, i) => (
               <AppCard key={app.id} app={app} index={i} onOpen={onOpenApp} onInstall={handleInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
             ))}
-          </div>
+          </div>}
         </div>
       )}
 
