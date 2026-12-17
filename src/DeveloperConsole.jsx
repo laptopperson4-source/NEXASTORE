@@ -97,6 +97,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [buildBusy, setBuildBusy] = useState(false);
   const [validatingBuildId, setValidatingBuildId] = useState('');
+  const [processingBuildId, setProcessingBuildId] = useState('');
   const [uploadRelease, setUploadRelease] = useState(null);
   const [uploadFile, setUploadFile] = useState(null);
   const [uploadAppName, setUploadAppName] = useState('');
@@ -479,6 +480,22 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     } finally { setValidatingBuildId(''); }
   };
 
+  const processBuild = async (build) => {
+    if (!build?.id || build.processing_status !== 'validated' || build.processing_report?.metadata_extraction?.completed_at) return;
+    setProcessingBuildId(build.id); setError(''); setNotice('');
+    try {
+      const result = await api(`${SUPABASE_URL}/functions/v1/process-build`, token, {
+        method: 'POST', body: JSON.stringify({ build_id: build.id, format: build.package_format }),
+      });
+      setNotice(result.already_processed
+        ? `${build.original_filename} already has extracted package metadata.`
+        : `Metadata extracted from ${build.original_filename}. Security scanning is not yet connected; the package remains private.`);
+      await load();
+    } catch (e) {
+      setError(e.message || 'Package metadata processing could not be completed.');
+    } finally { setProcessingBuildId(''); }
+  };
+
   const submitRelease = async (release) => {
     setReleaseBusy(true); setError(''); setNotice('');
     try {
@@ -831,6 +848,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                   {build.processing_status === 'pending_validation' && <button type="button" onClick={() => validateBuild(build)} disabled={validatingBuildId === build.id} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold hover:border-[#7A263A] disabled:opacity-50"><ShieldCheck size={14}/>{validatingBuildId === build.id ? 'Validating package…' : 'Validate package'}</button>}
                   {build.validation_report?.errors?.length > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"><p className="font-semibold">Validation findings</p><ul className="mt-1 list-disc pl-4">{build.validation_report.errors.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
                   {build.validation_report?.passed === true && <p className="text-xs text-emerald-700">Package structure and recorded checksum passed validation.</p>}
+                  {build.processing_status === 'validated' && !build.processing_report?.metadata_extraction?.completed_at && <button type="button" onClick={() => processBuild(build)} disabled={processingBuildId === build.id} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold hover:border-[#7A263A] disabled:opacity-50"><FileText size={14}/>{processingBuildId === build.id ? 'Processing package…' : 'Extract package metadata'}</button>}
+                  {build.processing_report?.metadata_extraction?.completed_at && <div className="rounded-lg border border-[#eadfe1] p-3 text-xs space-y-2"><p className="font-semibold">Package metadata extracted</p><pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-[11px]">{JSON.stringify(build.processing_report.metadata_extraction.metadata, null, 2)}</pre><p className="text-amber-700">Security scan not configured. This package remains private and cannot be published until a malware-scanning engine is connected and the scan passes.</p></div>}
                 </div>;
               })}
           </div>}
