@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X } from 'lucide-react';
+import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X, LayoutDashboard, MailPlus, ClipboardCheck, Users, ScrollText, Package, ShieldAlert, Rocket, ChartNoAxesCombined, Settings2 } from 'lucide-react';
 
 const SUPABASE_URL = 'https://mapswtriwoxlscjdakpk.supabase.co';
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -78,6 +78,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [adminDeveloperProfiles, setAdminDeveloperProfiles] = useState([]);
   const [adminAuditLogs, setAdminAuditLogs] = useState([]);
   const [accountReasons, setAccountReasons] = useState({});
+  const [adminSection, setAdminSection] = useState('overview');
 
   const panel = dark ? 'bg-white/[0.045] border-white/10' : 'bg-white border-[#eadfe1]';
   const heading = dark ? 'text-white' : 'text-[#2b1720]';
@@ -402,10 +403,23 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 px-4 py-3 text-sm flex gap-2"><CheckCircle2 size={17} className="shrink-0 mt-0.5"/>{notice}</div>}
 
       {isAdmin && (
-        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
-          <div className="flex items-center gap-2"><ShieldCheck size={19} className="text-[#7A263A]"/><h2 className={`font-bold text-lg ${heading}`}>Platform administration</h2><span className="ml-auto text-xs rounded-full px-2.5 py-1 bg-[#F4E9EB] text-[#7A263A]">Administrator</span></div>
+        <section className="rounded-2xl border p-4 md:p-5">
+          <div className="grid lg:grid-cols-[230px_minmax(0,1fr)] gap-5">
+            <aside className="rounded-xl p-3 h-fit lg:sticky lg:top-5 bg-[#faf6f6]">
+              <div className="flex items-center gap-2 px-2 pb-3 border-b border-current/10"><ShieldCheck size={19} className="text-[#7A263A]"/><div><p className="text-sm font-bold text-[#2b1720]">Administration</p><p className="text-[11px] text-[#75666a]">NexaStore control centre</p></div></div>
+              <nav className="mt-3 space-y-1" aria-label="Administration sections">
+                {[{id:'overview',label:'Overview',Icon:LayoutDashboard},{id:'invitations',label:'Developer invitations',Icon:MailPlus},{id:'reviews',label:'Verification review',Icon:ClipboardCheck,count:adminQueue.length},{id:'developers',label:'Developer accounts',Icon:Users,count:adminDeveloperProfiles.length},{id:'organisations',label:'Organisations',Icon:Building2,count:adminOrganizations.length},{id:'audit',label:'Audit activity',Icon:ScrollText}].map(item => <button key={item.id} onClick={()=>setAdminSection(item.id)} className={'w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium '+(adminSection===item.id?'bg-[#7A263A] text-white':'text-[#59474d] hover:bg-[#f0e5e7]')}><item.Icon size={16}/><span className="flex-1">{item.label}</span>{item.count!==undefined&&<span className="text-[11px] opacity-75">{item.count}</span>}</button>)}
+              </nav>
+              <div className="border-t border-current/10 mt-4 pt-3"><p className="px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#75666a]">Coming later</p>
+                {[{label:'Application management',Icon:Package},{label:'Security centre',Icon:ShieldAlert},{label:'Publishing & releases',Icon:Rocket},{label:'Distribution & updates',Icon:Settings2},{label:'Analytics',Icon:ChartNoAxesCombined},{label:'Publishing policies',Icon:ClipboardCheck},{label:'Admin settings',Icon:Settings2}].map(item=><div key={item.label} className="flex items-center gap-2.5 px-3 py-2 text-[12px] text-[#75666a] opacity-65"><item.Icon size={15}/><span className="flex-1">{item.label}</span><span className="text-[9px] border border-current/20 rounded px-1.5 py-0.5">Later</span></div>)}
+              </div>
+            </aside>
+            <div className="min-w-0 space-y-5">
+              <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.1em] text-[#7A263A]">NexaPulse · Platform administration</p><h2 className="text-xl font-bold mt-1 text-[#2b1720]">{({overview:'Overview',invitations:'Developer invitations',reviews:'Verification review',developers:'Developer accounts',organisations:'Organisations',audit:'Audit activity'})[adminSection]}</h2></div><span className="text-xs rounded-full px-2.5 py-1 bg-[#F4E9EB] text-[#7A263A]">Administrator</span></div>
+              {adminSection==='overview' && <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">{[{label:'Developer accounts',value:adminDeveloperProfiles.length,Icon:Users},{label:'Organisations',value:adminOrganizations.length,Icon:Building2},{label:'Pending reviews',value:adminQueue.length,Icon:ClipboardCheck},{label:'Recent audit events',value:adminAuditLogs.length,Icon:ScrollText}].map(item=><div key={item.label} className="rounded-xl border border-[#eadfe1] bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-[#75666a]">{item.label}</span><item.Icon size={17} className="text-[#7A263A]"/></div><p className="text-2xl font-bold mt-2 text-[#2b1720]">{item.value}</p></div>)}</div>}
+              <div className="flex justify-end"><button onClick={load} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"><RefreshCw size={15}/> Refresh data</button></div>
           <div className="grid md:grid-cols-2 gap-5">
-            <div className="space-y-3">
+            <div style={{display:adminSection==="invitations" ? "block" : "none"}} className="space-y-3">
               <h3 className={`font-semibold ${heading}`}>Create developer invitation</h3>
               <input className={field} type="email" placeholder="Developer email address" value={inviteForm.email} onChange={e => setInviteForm(o => ({...o,email:e.target.value}))}/>
               <select className={field} value={inviteForm.type} onChange={e => setInviteForm(o => ({...o,type:e.target.value}))}>
@@ -422,7 +436,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
               <button disabled={busy} onClick={createInvitation} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={15}/> Create invitation</button>
               {createdInvite && <div className="rounded-xl bg-[#F4E9EB] p-3 text-sm text-[#4b202d] space-y-2"><p className="font-semibold">Invitation created for {createdInvite.email}</p><p className="text-xs">Expires: {new Date(createdInvite.expires_at).toLocaleString()}</p><div className="break-all text-xs">{createdInvite.url}</div><button onClick={() => navigator.clipboard?.writeText(createdInvite.url)} className="inline-flex items-center gap-2 font-semibold"><Copy size={14}/> Copy invitation link</button></div>}
             </div>
-            <div className="space-y-3">
+            <div style={{display:adminSection==="organisations" ? "block" : "none"}} className="space-y-3">
               <h3 className={`font-semibold ${heading}`}>Create organisation record</h3>
               <input className={field} placeholder="Public organisation name" value={orgCreate.display_name} onChange={e => setOrgCreate(o => ({...o,display_name:e.target.value}))}/>
               <input className={field} placeholder="Registered legal name" value={orgCreate.legal_name} onChange={e => setOrgCreate(o => ({...o,legal_name:e.target.value}))}/>
@@ -431,7 +445,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
               <p className={`text-xs leading-relaxed ${muted}`}>Create the organisation record first, then issue an Owner invitation from the invitation form.</p>
             </div>
           </div>
-          <div className="border-t border-current/10 pt-4 space-y-3">
+          <div style={{display:adminSection==="reviews" ? "block" : "none"}} className="border-t border-current/10 pt-4 space-y-3">
             <h3 className={`font-semibold ${heading}`}>Verification review queue <span className={`text-xs font-normal ${muted}`}>({adminQueue.length})</span></h3>
             {adminQueue.length === 0 && <p className={`text-sm ${muted}`}>No verification requests are waiting for review.</p>}
             {adminQueue.map(item => {
@@ -448,7 +462,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
               </div>;
             })}
           </div>
-          <div className="border-t border-current/10 pt-4 space-y-3">
+          <div style={{display:adminSection==="developers" ? "block" : "none"}} className="border-t border-current/10 pt-4 space-y-3">
             <h3 className={`font-semibold ${heading}`}>Developer accounts <span className={`text-xs font-normal ${muted}`}>({adminDeveloperProfiles.length})</span></h3>
             {adminDeveloperProfiles.length === 0 && <p className={`text-sm ${muted}`}>No individual developer accounts yet.</p>}
             <div className="grid md:grid-cols-2 gap-2">
@@ -461,7 +475,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
               })}
             </div>
           </div>
-          <div className="border-t border-current/10 pt-4 space-y-3">
+          <div style={{display:adminSection==="organisations" ? "block" : "none"}} className="border-t border-current/10 pt-4 space-y-3">
             <h3 className={`font-semibold ${heading}`}>Organisation accounts <span className={`text-xs font-normal ${muted}`}>({adminOrganizations.length})</span></h3>
             <div className="grid md:grid-cols-2 gap-2">
               {adminOrganizations.map(org => {
@@ -473,7 +487,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
               })}
             </div>
           </div>
-          <div className="border-t border-current/10 pt-4 space-y-3">
+          <div style={{display:adminSection==="audit" ? "block" : "none"}} className="border-t border-current/10 pt-4 space-y-3">
             <h3 className={`font-semibold ${heading}`}>Recent audit activity <span className={`text-xs font-normal ${muted}`}>(latest {adminAuditLogs.length})</span></h3>
             {adminAuditLogs.length === 0 && <p className={`text-sm ${muted}`}>No audit events recorded yet.</p>}
             <div className="space-y-2">
@@ -482,6 +496,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                 <span className={muted}>{event.subject_type || 'Platform'}{event.subject_id ? ` · ${event.subject_id}` : ''}</span>
                 <span className={`ml-auto ${muted}`}>{new Date(event.occurred_at).toLocaleString()}</span>
               </div>)}
+            </div>
+          </div>
             </div>
           </div>
         </section>
