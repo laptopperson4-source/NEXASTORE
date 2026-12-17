@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X, LayoutDashboard, MailPlus, ClipboardCheck, Users, ScrollText, Package, ShieldAlert, Rocket, ChartNoAxesCombined, Settings2 } from 'lucide-react';
+import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X, LayoutDashboard, MailPlus, ClipboardCheck, Users, ScrollText, Package, ShieldAlert, Rocket, ChartNoAxesCombined, Settings2, Laptop, Smartphone, Pencil, Save } from 'lucide-react';
 
 const SUPABASE_URL = 'https://mapswtriwoxlscjdakpk.supabase.co';
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -83,6 +83,10 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [adminAuditLogs, setAdminAuditLogs] = useState([]);
   const [accountReasons, setAccountReasons] = useState({});
   const [adminSection, setAdminSection] = useState('overview');
+  const [applications, setApplications] = useState([]);
+  const [applicationFormOpen, setApplicationFormOpen] = useState(false);
+  const [editingApplicationId, setEditingApplicationId] = useState('');
+  const [applicationForm, setApplicationForm] = useState({ name: '', tagline: '', description: '', category: 'Tools', website_url: '', support_email: '', platform_targets: ['windows'] });
 
   const panel = dark ? 'bg-white/[0.045] border-white/10' : 'bg-white border-[#eadfe1]';
   const heading = dark ? 'text-white' : 'text-[#2b1720]';
@@ -101,9 +105,11 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       const [developerRows, memberRows] = await Promise.all([
         selectRows('developer_profiles', `user_id=eq.${profile.id}&select=*&limit=1`, token),
         selectRows('organization_members', `user_id=eq.${profile.id}&membership_status=eq.active&select=organization_id,membership_role,membership_status`, token).catch(() => []),
+        selectRows('apps', `dev_id=eq.${profile.id}&select=id,name,tagline,description,category,version,workflow_status,platform_targets,website_url,support_email,created_at,updated_at,submitted_at&order=updated_at.desc`, token).catch(() => []),
       ]);
       const dev = developerRows?.[0] || null;
       setDeveloper(dev);
+      setApplications(applicationRows || []);
       setForm({
         legal_full_name: dev?.legal_full_name || '',
         phone_number: dev?.phone_number || '',
@@ -299,6 +305,50 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       setError(e.message || 'Could not submit verification.');
       await load();
     } finally { setBusy(false); }
+  };
+
+  const startNewApplication = () => {
+    setEditingApplicationId('');
+    setApplicationForm({ name: '', tagline: '', description: '', category: 'Tools', website_url: '', support_email: '', platform_targets: ['windows'] });
+    setApplicationFormOpen(true);
+    setError(''); setNotice('');
+  };
+
+  const editApplication = (app) => {
+    if (app.workflow_status !== 'draft') return;
+    setEditingApplicationId(app.id);
+    setApplicationForm({ name: app.name || '', tagline: app.tagline || '', description: app.description || '', category: app.category || 'Tools', website_url: app.website_url || '', support_email: app.support_email || '', platform_targets: app.platform_targets || ['windows'] });
+    setApplicationFormOpen(true);
+    setError(''); setNotice('');
+  };
+
+  const toggleApplicationPlatform = (platform) => setApplicationForm(old => ({ ...old, platform_targets: old.platform_targets.includes(platform) ? old.platform_targets.filter(p => p !== platform) : [...old.platform_targets, platform] }));
+
+  const saveApplicationDraft = async () => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const args = { p_name: applicationForm.name, p_tagline: applicationForm.tagline, p_description: applicationForm.description, p_category: applicationForm.category, p_website_url: applicationForm.website_url || null, p_support_email: applicationForm.support_email || null, p_platform_targets: applicationForm.platform_targets };
+      if (editingApplicationId) {
+        await rpc('update_developer_application', { p_app_id: editingApplicationId, ...args }, token);
+        setNotice('Application draft saved.');
+      } else {
+        await rpc('create_developer_application', args, token);
+        setNotice('Application draft created.');
+      }
+      setApplicationFormOpen(false); setEditingApplicationId('');
+      await load();
+    } catch (e) { setError(e.message || 'Could not save the application draft.'); }
+    finally { setBusy(false); }
+  };
+
+  const submitApplication = async (app) => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await rpc('submit_developer_application', { p_app_id: app.id }, token);
+      setNotice(`${app.name} was submitted to NexaPulse for review.`);
+      await load();
+    } catch (e) { setError(e.message || 'Could not submit this application.'); }
+    finally { setBusy(false); }
   };
 
   const createOrganization = async () => {
@@ -534,6 +584,36 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
             <label className={`text-xs font-semibold ${muted}`}>Phone number (recommended)<input className={`${field} mt-1.5`} type="tel" value={form.phone_number} onChange={e => setField('phone_number',e.target.value)} placeholder="Include country code"/></label>
           </div>
           <div className="flex flex-wrap items-center gap-2"><button disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await saveDeveloperDetails();setNotice('Developer profile saved.');await load();}catch(e){setError(e.message)}finally{setBusy(false)}}} className="rounded-xl border px-4 py-2.5 text-sm font-semibold">Save profile details</button></div>
+        </section>
+      )}
+
+      {developer && developer.account_status === 'active' && (
+        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2"><Package size={19} className="text-[#7A263A]"/><div><h2 className={`text-lg font-bold ${heading}`}>My Applications</h2><p className={`text-xs mt-0.5 ${muted}`}>Create and manage application drafts before submitting them to NexaPulse.</p></div></div>
+            <button onClick={startNewApplication} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold"><Plus size={16}/> New application</button>
+          </div>
+          {applicationFormOpen && <div className={`rounded-xl border p-4 space-y-3 ${dark ? 'border-white/10 bg-white/[0.025]' : 'border-[#eadfe1] bg-[#fdfafb]'}`}>
+            <div className="flex items-center justify-between gap-3"><h3 className={`font-semibold ${heading}`}>{editingApplicationId ? 'Edit application draft' : 'Create application draft'}</h3><button type="button" onClick={() => {setApplicationFormOpen(false);setEditingApplicationId('');}} className={`rounded-lg p-1.5 ${muted}`} aria-label="Close application form"><X size={17}/></button></div>
+            <div className="grid md:grid-cols-2 gap-3">
+              <label className={`text-xs font-semibold ${muted}`}>Application name *<input className={`${field} mt-1.5`} maxLength={80} value={applicationForm.name} onChange={e=>setApplicationForm(o=>({...o,name:e.target.value}))} placeholder="e.g. Nova Editor"/></label>
+              <label className={`text-xs font-semibold ${muted}`}>Category<select className={`${field} mt-1.5`} value={applicationForm.category} onChange={e=>setApplicationForm(o=>({...o,category:e.target.value}))}><option>Tools</option><option>Productivity</option><option>Development</option><option>Education</option><option>Design</option><option>Games</option><option>Multimedia</option><option>Utilities</option><option>Business</option></select></label>
+              <label className={`text-xs font-semibold ${muted} md:col-span-2`}>Short tagline *<input className={`${field} mt-1.5`} maxLength={120} value={applicationForm.tagline} onChange={e=>setApplicationForm(o=>({...o,tagline:e.target.value}))} placeholder="A concise description of what the app does"/></label>
+              <label className={`text-xs font-semibold ${muted} md:col-span-2`}>Description<textarea className={`${field} mt-1.5`} rows={4} maxLength={5000} value={applicationForm.description} onChange={e=>setApplicationForm(o=>({...o,description:e.target.value}))} placeholder="Describe the application, its main features and intended users."/></label>
+              <label className={`text-xs font-semibold ${muted}`}>Website (optional)<input className={`${field} mt-1.5`} type="url" value={applicationForm.website_url} onChange={e=>setApplicationForm(o=>({...o,website_url:e.target.value}))} placeholder="https://example.com"/></label>
+              <label className={`text-xs font-semibold ${muted}`}>Support email (optional)<input className={`${field} mt-1.5`} type="email" value={applicationForm.support_email} onChange={e=>setApplicationForm(o=>({...o,support_email:e.target.value}))} placeholder="support@example.com"/></label>
+            </div>
+            <div><p className={`text-xs font-semibold mb-2 ${muted}`}>Supported platforms *</p><div className="flex flex-wrap gap-2">{[{id:'windows',label:'Windows',Icon:Laptop},{id:'linux',label:'Linux',Icon:Package},{id:'android',label:'Android',Icon:Smartphone}].map(p=><button key={p.id} type="button" onClick={()=>toggleApplicationPlatform(p.id)} aria-pressed={applicationForm.platform_targets.includes(p.id)} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${applicationForm.platform_targets.includes(p.id) ? 'border-[#7A263A] bg-[#F4E9EB] text-[#7A263A]' : `border-current/15 ${muted}`}`}><p.Icon size={15}/>{p.label}</button>)}</div></div>
+            <div className="flex flex-wrap gap-2"><button disabled={busy || !applicationForm.name.trim() || !applicationForm.tagline.trim() || applicationForm.platform_targets.length===0} onClick={saveApplicationDraft} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{busy?<RefreshCw size={15} className="animate-spin"/>:<Save size={15}/>} {busy?'Saving…':'Save draft'}</button><button type="button" disabled={busy} onClick={()=>{setApplicationFormOpen(false);setEditingApplicationId('');}} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${muted}`}>Cancel</button></div>
+            <p className={`text-xs ${muted}`}>Saving creates a private draft. It does not publish the application or make it visible in the storefront.</p>
+          </div>}
+          {applications.length === 0 && !applicationFormOpen && <div className={`rounded-xl border border-dashed p-8 text-center ${dark ? 'border-white/15' : 'border-[#eadfe1]'}`}><Package size={26} className={`mx-auto ${muted}`}/><p className={`font-semibold mt-2 ${heading}`}>No applications yet</p><p className={`text-sm mt-1 ${muted}`}>Create your first application draft to begin the publishing process.</p></div>}
+          <div className="space-y-3">{applications.map(app=><div key={app.id} className={`rounded-xl border p-4 space-y-3 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className={`font-semibold ${heading}`}>{app.name}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone(app.workflow_status)}`}>{niceStatus(app.workflow_status)}</span></div><p className={`text-sm mt-1 ${muted}`}>{app.tagline}</p><p className={`text-xs mt-2 ${muted}`}>{app.category} · Version {app.version || '1.0.0'} · {(app.platform_targets || []).map(x=>x.toUpperCase()).join(', ') || 'Platforms not set'}</p></div><span className={`text-[11px] ${muted}`}>Updated {new Date(app.updated_at || app.created_at).toLocaleDateString()}</span></div>
+            {app.description && <p className={`text-sm whitespace-pre-wrap ${muted}`}>{app.description}</p>}
+            <div className="flex flex-wrap gap-2">{app.workflow_status==='draft' && <><button onClick={()=>editApplication(app)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/> Edit draft</button><button disabled={busy} onClick={()=>submitApplication(app)} className="inline-flex items-center gap-2 rounded-lg bg-[#7A263A] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50"><Send size={14}/> Submit for review</button></>}{app.workflow_status!=='draft' && <p className={`text-xs ${muted}`}>{app.workflow_status==='submitted' ? 'Submitted to NexaPulse. Awaiting review.' : 'This application is no longer editable from the draft form.'}</p>}</div>
+          </div>)}</div>
+          <p className={`text-xs ${muted}`}>Application drafts and submissions are linked to your verified individual developer account. Build uploads, release management and review decisions will be added as the next publishing workflow stage.</p>
         </section>
       )}
 
