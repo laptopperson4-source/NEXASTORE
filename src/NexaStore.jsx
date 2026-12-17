@@ -358,7 +358,7 @@ async function refreshStoredSessionIfNeeded() {
     if (!saved?.access_token) return null;
     if (!saved.refresh_token) return saved.access_token;
     const now = Math.floor(Date.now() / 1000);
-    if (saved.expires_at && Number(saved.expires_at) > now + 180) return saved.access_token;
+    if (!saved.expires_at || Number(saved.expires_at) > now + 180) return saved.access_token;
     const refreshed = await sbRefresh(saved.refresh_token);
     if (refreshed?.access_token) {
       saveAuthSession(refreshed);
@@ -3182,7 +3182,15 @@ function NexaStore() {
           return;
         }
         const token = await refreshStoredSessionIfNeeded();
-        if (!active || !token || token === session) return;
+        if (!active) return;
+        if (!token) {
+          if (!loadAuthSession()?.access_token) {
+            setSession(null);
+            setProfile(null);
+          }
+          return;
+        }
+        if (token === session) return;
         setSession(token);
         const user = await sbGetProfile(token);
         if (!active || !user) return;
