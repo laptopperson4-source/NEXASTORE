@@ -1736,6 +1736,49 @@ function AppGridSkeleton({ dark = false, count = 12, mobile = false }) {
   );
 }
 
+
+function StoreScreenLoading({ view, dark = false }) {
+  const config = {
+    discover: { title: 'Loading Discover', detail: 'Preparing app recommendations and listings.', icon: Search },
+    charts: { title: 'Loading charts', detail: 'Gathering the latest catalogue rankings.', icon: ChartNoAxesCombined },
+    categories: { title: 'Loading categories', detail: 'Organising the app categories.', icon: Layers },
+    updates: { title: 'Checking updates', detail: 'Loading version information for available apps.', icon: RefreshCw },
+    profile: { title: 'Loading profile', detail: 'Retrieving your account information.', icon: User },
+    settings: { title: 'Loading settings', detail: 'Preparing your preferences.', icon: Settings },
+    library: { title: 'Loading library', detail: 'Preparing your personal app library.', icon: Library },
+    installed: { title: 'Loading installed apps', detail: 'Checking your app collection.', icon: CheckCircle2 },
+    downloads: { title: 'Loading downloads', detail: 'Retrieving your download history.', icon: Download },
+    wishlist: { title: 'Loading wishlist', detail: 'Retrieving your saved apps.', icon: Heart },
+  };
+  const item = config[view] || { title: 'Loading screen', detail: 'Preparing this section.', icon: LoaderCircle };
+  const Icon = item.icon;
+  return (
+    <div role="status" aria-live="polite" className={'flex min-h-[48vh] w-full flex-col items-center justify-center px-6 text-center ' + (dark ? 'text-slate-100' : 'text-[#2B1720]')}>
+      <div className={'mb-4 grid h-14 w-14 place-items-center rounded-2xl ' + (dark ? 'bg-white/10 text-[#e6aebb]' : 'bg-[#F4E9EB] text-[#7A263A]')}>
+        <Icon size={23}/>
+      </div>
+      <span className="mb-3 inline-flex items-center gap-2 text-sm font-semibold">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/20 border-t-[#7A263A]"/>
+        {item.title}
+      </span>
+      <p className={'max-w-xs text-xs leading-5 ' + (dark ? 'text-slate-400' : 'text-[#817177]')}>{item.detail}</p>
+    </div>
+  );
+}
+
+function WishlistLoadingRows({ dark = false }) {
+  return (
+    <div role="status" aria-label="Loading wishlist" className="space-y-3">
+      {[0,1,2,3].map(i => <div key={i} className={'flex items-center gap-3 rounded-2xl border p-3 ' + (dark ? 'border-white/10 bg-white/[0.04]' : 'border-[#eee5e2] bg-white')}>
+        <SkeletonBlock dark={dark} className="h-12 w-12 shrink-0 rounded-xl"/>
+        <div className="min-w-0 flex-1 space-y-2"><SkeletonBlock dark={dark} className="h-3 w-2/3"/><SkeletonBlock dark={dark} className="h-2.5 w-1/3"/></div>
+        <SkeletonBlock dark={dark} className="h-8 w-16 rounded-lg"/>
+      </div>)}
+      <span className="sr-only">Loading saved applications…</span>
+    </div>
+  );
+}
+
 function AppCard({ app, index, onOpen, onInstall, installState, owned, dark }) {
   const fallbackTheme = cardThemes[index % cardThemes.length];
   const Icon = categoryIconMap[app.category] || Package;
@@ -2319,7 +2362,7 @@ function DesktopApp({
         </header>
 
         <div className="flex-1 overflow-auto flex">
-          <div className="nexa-store-content flex-1 px-8 py-6">
+          <div className="nexa-store-content relative flex-1 px-8 py-6">
             {view === 'home' && (
               <StorefrontHome
                 filteredApps={filteredApps}
@@ -2340,11 +2383,11 @@ function DesktopApp({
             {(view === 'discover' || view === 'games' || view === 'charts') && (
               <div>
                 <h1 className="text-[26px] font-bold mb-6">{view === 'games' ? 'Games' : 'Apps'}</h1>
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
+                {loading && view === 'games' ? <AppGridSkeleton dark={dark} count={12}/> : <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
                   {filteredApps.filter(app => view === 'games' ? /game/i.test(app.category || '') : !/game/i.test(app.category || '')).map((app, i) => (
                     <AppCard key={app.id} app={app} index={i} onOpen={onOpenApp} onInstall={handleInstall} installState={installState} owned={isOwned?.(app)} dark={dark} />
                   ))}
-                </div>
+                </div>}
               </div>
             )}
 
@@ -2431,7 +2474,7 @@ function DesktopApp({
             {libraryViews.includes(view) && (
               <div>
                 <h2 className={`text-[19px] font-extrabold ${hx} mb-5 capitalize`}>{view}</h2>
-                {view === 'wishlist' && wishlistLoading && <AppGridSkeleton dark={dark} count={6} />}
+                {view === 'wishlist' && wishlistLoading && <WishlistLoadingRows dark={dark} />}
                 {view === 'wishlist' && !wishlistLoading && wishlistApps.length > 0 && (
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5">
                     {wishlistApps.map((app, i) => (
@@ -2467,7 +2510,7 @@ function DesktopApp({
               </div>
             )}
 
-            {loading && view !== 'categories' && view !== 'profile' && view !== 'home' && <AppGridSkeleton dark={dark} count={12} />}
+            {loading && !['home', 'games', 'developer'].includes(view) && <div className="absolute inset-0 z-10 bg-[#f8f9fa] dark:bg-[#0c1222]"><StoreScreenLoading view={view} dark={dark}/></div>}
             {!loading && filteredApps.length === 0 && !libraryViews.includes(view) && view !== 'profile' && <p className="text-center py-16 text-gray-400 text-sm">No apps found</p>}
           </div>
 
@@ -2772,7 +2815,7 @@ function MobileApp({
           <button onClick={() => setView('library')} className="text-[#7A263A] text-[12.5px] font-semibold mb-3 flex items-center gap-1">
             <ChevronRight size={14} strokeWidth={2.5} className="rotate-180" /> Library
           </button>
-          {view === 'wishlist' && wishlistLoading && <AppGridSkeleton dark={dark} count={6} mobile />}
+          {view === 'wishlist' && wishlistLoading && <WishlistLoadingRows dark={dark} />}
           {view === 'wishlist' && !wishlistLoading && wishlistApps.length > 0 && (
             <div className="grid grid-cols-3 gap-x-3 gap-y-5">
               {wishlistApps.map((app, i) => (
