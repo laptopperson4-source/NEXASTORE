@@ -414,9 +414,9 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
         if (!['image/png','image/jpeg','image/webp'].includes(uploadAppIcon.type) || uploadAppIcon.size > 5*1024*1024) throw new Error('Choose a PNG, JPEG or WebP icon under 5 MB.');
         const ext = uploadAppIcon.type === 'image/png' ? 'png' : uploadAppIcon.type === 'image/webp' ? 'webp' : 'jpg';
         const path = `${profile.id}/${app.id}/icon_${crypto.randomUUID()}.${ext}`;
-        await api(`${STORAGE}/object/logos/${path.split('/').map(encodeURIComponent).join('/')}`, token, { method:'POST', headers:{'Content-Type':uploadAppIcon.type,'x-upsert':'false'}, body:uploadAppIcon });
-        const logoUrl = `${STORAGE}/object/public/logos/${path.split('/').map(encodeURIComponent).join('/')}`;
-        await updateRows('apps', `id=eq.${app.id}`, { logo_url:logoUrl }, token);
+        await api(`${STORAGE}/object/nexastore-logos/${path.split('/').map(encodeURIComponent).join('/')}`, token, { method:'POST', headers:{'Content-Type':uploadAppIcon.type,'x-upsert':'false'}, body:uploadAppIcon });
+        const logoUrl = `${STORAGE}/object/public/nexastore-logos/${path.split('/').map(encodeURIComponent).join('/')}`;
+        await rpc('update_developer_application_logo', { p_app_id: app.id, p_logo_url: logoUrl }, token);
       }
       setNotice('Application identity updated.'); await load();
       setUploadAppIcon(null);
