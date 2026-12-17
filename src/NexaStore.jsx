@@ -2846,28 +2846,56 @@ function MobileApp({
    ============================================ */
 
 function NexaStore() {
+  const SCREEN_STATE_KEY = 'nexastore-screen-state';
+  const readScreenState = () => {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(SCREEN_STATE_KEY) || '{}');
+      return saved && typeof saved === 'object' ? saved : {};
+    } catch { return {}; }
+  };
   const [view, setView] = useState(() => {
-    try { return new URLSearchParams(window.location.search).has('developer_invite') ? 'developer' : 'home'; }
-    catch { return 'home'; }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('developer_invite')) return 'developer';
+      const savedView = readScreenState().view;
+      const validViews = ['home', 'discover', 'charts', 'categories', 'updates', 'profile', 'developer', 'games', 'library', 'installed', 'downloads', 'wishlist'];
+      return validViews.includes(savedView) ? savedView : 'home';
+    } catch { return 'home'; }
   });
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [allApps, setAllApps] = useState([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => {
+    try { return String(readScreenState().search || ''); } catch { return ''; }
+  });
   const [loading, setLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState('signin');
   const [selectedApp, setSelectedApp] = useState(null);
+  const [selectedAppId, setSelectedAppId] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('app') || readScreenState().appId || null;
+    } catch { return null; }
+  });
 
-  // SEO deep link: /?app=<id> opens that app; static /app/<slug>/ pages link here
+  // Restore the previously open app after the catalogue has loaded.
+  useEffect(() => {
+    if (!selectedAppId || !allApps?.length) return;
+    const found = allApps.find(a => String(a.id) === String(selectedAppId));
+    if (found) setSelectedApp(found);
+  }, [allApps, selectedAppId]);
+
+  // Preserve the current in-app screen across a browser refresh in this tab.
   useEffect(() => {
     try {
-      const id = new URLSearchParams(window.location.search).get('app');
-      if (!id || !allApps?.length) return;
-      const found = allApps.find(a => String(a.id) === String(id));
-      if (found) setSelectedApp(found);
+      window.sessionStorage.setItem(SCREEN_STATE_KEY, JSON.stringify({
+        view,
+        search,
+        appId: selectedAppId || null,
+      }));
     } catch {}
-  }, [allApps]);
+  }, [view, search, selectedAppId]);
 
   useEffect(() => {
   }, []);
@@ -3280,7 +3308,7 @@ function NexaStore() {
   const shared = {
     view, setView, session, profile, filteredApps, search, setSearch, loading, handleInstall, dark, theme, themeMode, setTheme,
     categories, onOpenAuth: () => { setAuthInitialMode('signin'); setShowAuthModal(true); }, onSignOut: handleSignOut,
-    onOpenApp: (app) => setSelectedApp(app), installState, showToast, isOwned, onProfileUpdated: setProfile,
+    onOpenApp: (app) => { setSelectedApp(app); setSelectedAppId(app?.id || null); }, installState, showToast, isOwned, onProfileUpdated: setProfile,
   };
 
   const pathName = typeof window !== 'undefined' ? window.location.pathname : '/';
@@ -3352,10 +3380,10 @@ function NexaStore() {
       {selectedApp && (
         <>
           <div className="md:hidden">
-            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => setSelectedApp(null)} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
+            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => { setSelectedApp(null); setSelectedAppId(null); }} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
           </div>
           <div className="hidden md:block">
-            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => setSelectedApp(null)} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
+            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => { setSelectedApp(null); setSelectedAppId(null); }} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
           </div>
         </>
       )}
