@@ -2876,7 +2876,7 @@ function MobileApp({
       )}
 
       
-      {!loading && filteredApps.length === 0 && !libraryDetailViews.includes(view) && view !== 'library' && view !== 'profile' && <p className="text-center py-10 text-gray-500 text-sm">No apps found</p>}
+      {!loading && filteredApps.length === 0 && !libraryDetailViews.includes(view) && view !== 'library' && view !== 'profile' && view !== 'developer' && <p className="text-center py-10 text-gray-500 text-sm">No apps found</p>}
 
       <div className="h-8" />
     </div>
