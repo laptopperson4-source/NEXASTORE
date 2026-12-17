@@ -196,3 +196,41 @@
 :root[data-theme="dark"] .nexa-home-intro h1{color:#F8EFF1}
 :root[data-theme="dark"] .nexa-home-intro-copy>p:not(.nexa-eyebrow),:root[data-theme="dark"] .nexa-home-intro-mobile>p:not(.nexa-eyebrow){color:#D6C1C6}
 @media(max-width:767px){.nexa-home-intro{padding:25px 22px;border-radius:17px}.nexa-home-intro h1{font-size:31px}}
+
+
+/* Consistent interactive feedback across storefront, account and admin controls. */
+button {
+  transition:
+    background-color .16s ease,
+    border-color .16s ease,
+    color .16s ease,
+    box-shadow .16s ease,
+    filter .16s ease,
+    transform .16s ease,
+    opacity .16s ease;
+}
+button:not(:disabled):not([aria-disabled="true"]):hover {
+  filter: brightness(.96);
+}
+button:not(:disabled):not([aria-disabled="true"]):active {
+  filter: brightness(.91);
+  transform: translateY(0) scale(.985);
+}
+button:focus-visible {
+  outline: 3px solid rgba(122, 38, 58, .32);
+  outline-offset: 3px;
+}
+button:disabled,
+button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
