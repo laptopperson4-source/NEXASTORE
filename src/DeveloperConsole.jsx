@@ -96,6 +96,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [releaseFormOpen, setReleaseFormOpen] = useState(false);
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [buildBusy, setBuildBusy] = useState(false);
+  const [validatingBuildId, setValidatingBuildId] = useState('');
   const [uploadRelease, setUploadRelease] = useState(null);
   const [uploadFile, setUploadFile] = useState(null);
   const [uploadAppName, setUploadAppName] = useState('');
@@ -462,6 +463,22 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     } finally { setBuildBusy(false); }
   };
 
+  const validateBuild = async (build) => {
+    if (!build?.id || build.processing_status !== 'pending_validation') return;
+    setValidatingBuildId(build.id); setError(''); setNotice('');
+    try {
+      const result = await api(`${SUPABASE_URL}/functions/v1/validate-build`, token, {
+        method: 'POST', body: JSON.stringify({ build_id: build.id }),
+      });
+      setNotice(result.processing_status === 'validated'
+        ? `${build.original_filename} passed package validation.`
+        : `${build.original_filename} failed package validation. Review the report below.`);
+      await load();
+    } catch (e) {
+      setError(e.message || 'Package validation could not be completed.');
+    } finally { setValidatingBuildId(''); }
+  };
+
   const submitRelease = async (release) => {
     setReleaseBusy(true); setError(''); setNotice('');
     try {
@@ -811,6 +828,9 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                   <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className={`truncate text-sm font-semibold ${heading}`}>{build.original_filename}</p><p className={`mt-1 text-xs ${muted}`}>Release {release?.version || 'Unknown'} · {build.platform?.toUpperCase()} · {build.package_format?.toUpperCase()}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone(build.processing_status)}`}>{niceStatus(build.processing_status)}</span></div>
                   <div className={`flex flex-wrap gap-x-4 gap-y-1 text-xs ${muted}`}><span>{(build.size_bytes/1048576).toFixed(2)} MB</span><span>{build.architecture || 'universal'}</span><span>{build.created_at ? new Date(build.created_at).toLocaleString() : ''}</span></div>
                   <p className={`break-all text-[11px] ${muted}`}>SHA-256: {build.sha256 || 'Not recorded'}</p>
+                  {build.processing_status === 'pending_validation' && <button type="button" onClick={() => validateBuild(build)} disabled={validatingBuildId === build.id} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold hover:border-[#7A263A] disabled:opacity-50"><ShieldCheck size={14}/>{validatingBuildId === build.id ? 'Validating package…' : 'Validate package'}</button>}
+                  {build.validation_report?.errors?.length > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"><p className="font-semibold">Validation findings</p><ul className="mt-1 list-disc pl-4">{build.validation_report.errors.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+                  {build.validation_report?.passed === true && <p className="text-xs text-emerald-700">Package structure and recorded checksum passed validation.</p>}
                 </div>;
               })}
           </div>}
