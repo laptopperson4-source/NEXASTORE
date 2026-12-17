@@ -83,6 +83,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [adminAuditLogs, setAdminAuditLogs] = useState([]);
   const [accountReasons, setAccountReasons] = useState({});
   const [adminSection, setAdminSection] = useState('overview');
+  const [adminApplications, setAdminApplications] = useState([]);
+  const [applicationReviewNotes, setApplicationReviewNotes] = useState({});
   const [applications, setApplications] = useState([]);
   const [applicationFormOpen, setApplicationFormOpen] = useState(false);
   const [editingApplicationId, setEditingApplicationId] = useState('');
@@ -132,16 +134,18 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       setEvidence(ownEvidence || []);
 
       if (admin) {
-        const [queue, orgs, developerRows, auditRows] = await Promise.all([
+        const [queue, orgs, developerRows, auditRows, applicationRows] = await Promise.all([
           selectRows('developer_verifications', 'verification_status=in.(pending,in_review,needs_more_info)&select=*&order=submitted_at.asc', token),
           selectRows('developer_organizations', 'select=id,display_name,legal_name,country_code,account_status,registration_status,registration_number,registered_address&order=created_at.desc', token),
           selectRows('developer_profiles', 'select=user_id,display_name,legal_full_name,country_code,account_status,created_at&order=created_at.desc', token),
           selectRows('developer_audit_logs', 'select=id,actor_id,event_type,subject_type,subject_id,metadata,occurred_at&order=occurred_at.desc&limit=25', token),
+          selectRows('apps', 'select=id,dev_id,name,tagline,category,version,workflow_status,platform_targets,submitted_at,workflow_review_notes&workflow_status=in.(submitted,under_review)&order=submitted_at.asc', token),
         ]);
         setAdminQueue(queue || []);
         setAdminOrganizations(orgs || []);
         setAdminDeveloperProfiles(developerRows || []);
         setAdminAuditLogs(auditRows || []);
+        setAdminApplications(applicationRows || []);
         const ids = (queue || []).map(v => v.id);
         const rows = ids.length ? await selectRows('developer_verification_evidence', `verification_id=in.(${ids.join(',')})&select=*&order=created_at.asc`, token).catch(() => []) : [];
         setAdminEvidence(Object.fromEntries(ids.map(id => [id, rows.filter(e => e.verification_id === id)])));
@@ -415,6 +419,16 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     } finally { setBusy(false); setStatusBusyKey(''); }
   };
 
+  const reviewApplication = async (app, decision) => {
+    setBusy(true); setReviewingId(app.id + ':' + decision); setError(''); setNotice('');
+    try {
+      await rpc('review_developer_application', { p_app_id: app.id, p_decision: decision, p_reviewer_notes: applicationReviewNotes[app.id] || null }, token);
+      setNotice(app.name + ' marked ' + niceStatus(decision).toLowerCase() + '.');
+      await load();
+    } catch (e) { setError(e.message || 'Could not update application review status.'); }
+    finally { setBusy(false); setReviewingId(''); }
+  };
+
   const review = async (item, decision) => {
     setBusy(true); setReviewingId(`${item.id}:${decision}`); setError('');
     try {
@@ -475,16 +489,26 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
             <aside className="rounded-xl p-3 h-fit lg:sticky lg:top-5 bg-[#faf6f6]">
               <div className="flex items-center gap-2 px-2 pb-3 border-b border-current/10"><ShieldCheck size={19} className="text-[#7A263A]"/><div><p className="text-sm font-bold text-[#2b1720]">Administration</p><p className="text-[11px] text-[#75666a]">NexaStore control centre</p></div></div>
               <nav className="mt-3 space-y-1" aria-label="Administration sections">
-                {[{id:'overview',label:'Overview',Icon:LayoutDashboard},{id:'invitations',label:'Developer invitations',Icon:MailPlus},{id:'reviews',label:'Verification review',Icon:ClipboardCheck,count:adminQueue.length},{id:'developers',label:'Developer accounts',Icon:Users,count:adminDeveloperProfiles.length},{id:'organisations',label:'Organisations',Icon:Building2,count:adminOrganizations.length},{id:'audit',label:'Audit activity',Icon:ScrollText}].map(item => <button key={item.id} onClick={()=>setAdminSection(item.id)} className={'w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium '+(adminSection===item.id?'bg-[#7A263A] text-white':'text-[#59474d] hover:bg-[#f0e5e7]')}><item.Icon size={16}/><span className="flex-1">{item.label}</span>{item.count!==undefined&&<span className="text-[11px] opacity-75">{item.count}</span>}</button>)}
+                {[{id:'overview',label:'Overview',Icon:LayoutDashboard},{id:'invitations',label:'Developer invitations',Icon:MailPlus},{id:'reviews',label:'Verification review',Icon:ClipboardCheck,count:adminQueue.length},{id:'application-review',label:'Application review',Icon:Package,count:adminApplications.length},{id:'developers',label:'Developer accounts',Icon:Users,count:adminDeveloperProfiles.length},{id:'organisations',label:'Organisations',Icon:Building2,count:adminOrganizations.length},{id:'audit',label:'Audit activity',Icon:ScrollText}].map(item => <button key={item.id} onClick={()=>setAdminSection(item.id)} className={'w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium '+(adminSection===item.id?'bg-[#7A263A] text-white':'text-[#59474d] hover:bg-[#f0e5e7]')}><item.Icon size={16}/><span className="flex-1">{item.label}</span>{item.count!==undefined&&<span className="text-[11px] opacity-75">{item.count}</span>}</button>)}
               </nav>
               <div className="border-t border-current/10 mt-4 pt-3"><p className="px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#75666a]">Coming later</p>
                 {[{label:'Application management',Icon:Package},{label:'Security centre',Icon:ShieldAlert},{label:'Publishing & releases',Icon:Rocket},{label:'Distribution & updates',Icon:Settings2},{label:'Analytics',Icon:ChartNoAxesCombined},{label:'Publishing policies',Icon:ClipboardCheck},{label:'Admin settings',Icon:Settings2}].map(item=><div key={item.label} className="flex items-center gap-2.5 px-3 py-2 text-[12px] text-[#75666a] opacity-65"><item.Icon size={15}/><span className="flex-1">{item.label}</span><span className="text-[9px] border border-current/20 rounded px-1.5 py-0.5">Later</span></div>)}
               </div>
             </aside>
             <div className="min-w-0 space-y-5">
-              <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.1em] text-[#7A263A]">NexaPulse · Platform administration</p><h2 className="text-xl font-bold mt-1 text-[#2b1720]">{({overview:'Overview',invitations:'Developer invitations',reviews:'Verification review',developers:'Developer accounts',organisations:'Organisations',audit:'Audit activity'})[adminSection]}</h2></div><span className="text-xs rounded-full px-2.5 py-1 bg-[#F4E9EB] text-[#7A263A]">Administrator</span></div>
+              <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.1em] text-[#7A263A]">NexaPulse · Platform administration</p><h2 className="text-xl font-bold mt-1 text-[#2b1720]">{({overview:'Overview',invitations:'Developer invitations',reviews:'Verification review',developers:'Developer accounts',organisations:'Organisations',audit:'Audit activity','application-review':'Application review'})[adminSection]}</h2></div><span className="text-xs rounded-full px-2.5 py-1 bg-[#F4E9EB] text-[#7A263A]">Administrator</span></div>
               {adminSection==='overview' && <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">{[{label:'Developer accounts',value:adminDeveloperProfiles.length,Icon:Users},{label:'Organisations',value:adminOrganizations.length,Icon:Building2},{label:'Pending reviews',value:adminQueue.length,Icon:ClipboardCheck},{label:'Recent audit events',value:adminAuditLogs.length,Icon:ScrollText}].map(item=><div key={item.label} className="rounded-xl border border-[#eadfe1] bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-[#75666a]">{item.label}</span><item.Icon size={17} className="text-[#7A263A]"/></div><p className="text-2xl font-bold mt-2 text-[#2b1720]">{item.value}</p></div>)}</div>}
               <div className="flex justify-end"><button onClick={load} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/> {loading ? 'Refreshing…' : 'Refresh data'}</button></div>
+          <div style={{display:adminSection==='application-review' ? 'block' : 'none'}} className="border-t border-current/10 pt-4 space-y-3">
+            <h3 className={`font-semibold ${heading}`}>Application review queue <span className={`text-xs font-normal ${muted}`}>({adminApplications.length})</span></h3>
+            {adminApplications.length===0 && <p className={`text-sm ${muted}`}>No applications are waiting for review.</p>}
+            {adminApplications.map(app=><div key={app.id} className={`rounded-xl border p-4 space-y-3 ${dark?'border-white/10':'border-[#eadfe1]'}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><p className={`font-semibold ${heading}`}>{app.name}</p><p className={`text-xs mt-1 ${muted}`}>{app.category} · Version {app.version} · {(app.platform_targets||[]).map(p=>p.toUpperCase()).join(', ')}</p><p className={`text-xs mt-1 ${muted}`}>{app.tagline}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] ${statusTone(app.workflow_status)}`}>{niceStatus(app.workflow_status)}</span></div>
+              <p className={`text-xs ${muted}`}>Developer account: {app.dev_id} · Submitted {app.submitted_at ? new Date(app.submitted_at).toLocaleString() : 'date unavailable'}</p>
+              <textarea className={field} rows={2} value={applicationReviewNotes[app.id]||''} onChange={e=>setApplicationReviewNotes(old=>({...old,[app.id]:e.target.value}))} placeholder="Reviewer notes (optional)"/>
+              <div className="flex flex-wrap gap-2">{app.workflow_status==='submitted' && <button disabled={busy} onClick={()=>reviewApplication(app,'under_review')} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50">{reviewingId===app.id+':under_review'?'Updating…':'Start review'}</button>}<button disabled={busy} onClick={()=>reviewApplication(app,'published')} className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold disabled:opacity-50">{reviewingId===app.id+':published'?'Publishing…':'Approve & publish'}</button><button disabled={busy} onClick={()=>reviewApplication(app,'rejected')} className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-xs font-semibold disabled:opacity-50">{reviewingId===app.id+':rejected'?'Rejecting…':'Reject'}</button></div>
+            </div>)}
+          </div>
           <div className="grid md:grid-cols-2 gap-5">
             <div style={{display:adminSection==="invitations" ? "block" : "none"}} className="space-y-3">
               <h3 className={`font-semibold ${heading}`}>Create developer invitation</h3>
