@@ -352,6 +352,30 @@ async function restoreSession() {
 }
 
 
+async function refreshStoredSessionIfNeeded() {
+  const refresh = async () => {
+    const saved = loadAuthSession();
+    if (!saved?.access_token) return null;
+    if (!saved.refresh_token) return saved.access_token;
+    const now = Math.floor(Date.now() / 1000);
+    if (saved.expires_at && Number(saved.expires_at) > now + 180) return saved.access_token;
+    const refreshed = await sbRefresh(saved.refresh_token);
+    if (refreshed?.access_token) {
+      saveAuthSession(refreshed);
+      return refreshed.access_token;
+    }
+    if (saved.expires_at && Number(saved.expires_at) <= now) clearAuthSession();
+    return null;
+  };
+
+  // Coordinate refresh-token rotation between tabs to avoid concurrent refreshes.
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+    return navigator.locks.request('nexastore-auth-refresh', refresh);
+  }
+  return refresh();
+}
+
+
 /* ============================================
    SHARED: Logo, icon maps, themes
    ============================================ */
@@ -3139,6 +3163,59 @@ function NexaStore() {
   const handleInstall = async (app) => {
     await doDownload(app);
   };
+
+
+  // Keep long-lived sessions fresh while the app is open and synchronise sign-in/out across tabs.
+  useEffect(() => {
+    let active = true;
+    let syncing = false;
+    const syncStoredSession = async () => {
+      if (syncing) return;
+      syncing = true;
+      try {
+        const saved = loadAuthSession();
+        if (!saved?.access_token) {
+          if (session) {
+            setSession(null);
+            setProfile(null);
+          }
+          return;
+        }
+        const token = await refreshStoredSessionIfNeeded();
+        if (!active || !token || token === session) return;
+        setSession(token);
+        const user = await sbGetProfile(token);
+        if (!active || !user) return;
+        const profiles = await sbSelect('profiles', `id=eq.${user.id}`, token).catch(() => []);
+        const nextProfile = mergeProfile(
+          profiles?.[0] || {
+            id: user.id,
+            email: user.email,
+            display_name: user.user_metadata?.display_name || user.user_metadata?.full_name || null,
+            is_owner: false,
+          },
+          user
+        );
+        if (active) setProfile(nextProfile);
+      } catch (error) {
+        console.warn('[NexaStore] Session synchronisation failed:', error?.message || error);
+      } finally {
+        syncing = false;
+      }
+    };
+    const onStorage = (event) => {
+      if (event.key === AUTH_STORAGE_KEY || event.key === 'token') syncStoredSession();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', syncStoredSession);
+    const interval = window.setInterval(syncStoredSession, 30000);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', syncStoredSession);
+      window.clearInterval(interval);
+    };
+  }, [session]);
 
   const handleAuth = (sessionOrToken) => {
     const authSession = typeof sessionOrToken === 'string'
