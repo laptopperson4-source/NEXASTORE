@@ -1742,7 +1742,7 @@ function StoreScreenLoading({ view, dark = false }) {
     discover: { title: 'Loading Discover', detail: 'Preparing app recommendations and listings.', icon: Search },
     charts: { title: 'Loading charts', detail: 'Gathering the latest catalogue rankings.', icon: TrendingUp },
     categories: { title: 'Loading categories', detail: 'Organising the app categories.', icon: Grid },
-    updates: { title: 'Checking updates', detail: 'Loading version information for available apps.', icon: RefreshCw },
+    updates: { title: 'Checking updates', detail: 'Loading version information for available apps.', icon: Bell },
     profile: { title: 'Loading profile', detail: 'Retrieving your account information.', icon: User },
     settings: { title: 'Loading settings', detail: 'Preparing your preferences.', icon: Settings },
     library: { title: 'Loading library', detail: 'Preparing your personal app library.', icon: Package },
