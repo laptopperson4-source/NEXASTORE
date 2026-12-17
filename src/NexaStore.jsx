@@ -1740,17 +1740,17 @@ function AppGridSkeleton({ dark = false, count = 12, mobile = false }) {
 function StoreScreenLoading({ view, dark = false }) {
   const config = {
     discover: { title: 'Loading Discover', detail: 'Preparing app recommendations and listings.', icon: Search },
-    charts: { title: 'Loading charts', detail: 'Gathering the latest catalogue rankings.', icon: ChartNoAxesCombined },
-    categories: { title: 'Loading categories', detail: 'Organising the app categories.', icon: Layers },
+    charts: { title: 'Loading charts', detail: 'Gathering the latest catalogue rankings.', icon: TrendingUp },
+    categories: { title: 'Loading categories', detail: 'Organising the app categories.', icon: Grid },
     updates: { title: 'Checking updates', detail: 'Loading version information for available apps.', icon: RefreshCw },
     profile: { title: 'Loading profile', detail: 'Retrieving your account information.', icon: User },
     settings: { title: 'Loading settings', detail: 'Preparing your preferences.', icon: Settings },
-    library: { title: 'Loading library', detail: 'Preparing your personal app library.', icon: Library },
+    library: { title: 'Loading library', detail: 'Preparing your personal app library.', icon: Package },
     installed: { title: 'Loading installed apps', detail: 'Checking your app collection.', icon: CheckCircle2 },
     downloads: { title: 'Loading downloads', detail: 'Retrieving your download history.', icon: Download },
     wishlist: { title: 'Loading wishlist', detail: 'Retrieving your saved apps.', icon: Heart },
   };
-  const item = config[view] || { title: 'Loading screen', detail: 'Preparing this section.', icon: LoaderCircle };
+  const item = config[view] || { title: 'Loading screen', detail: 'Preparing this section.', icon: Compass };
   const Icon = item.icon;
   return (
     <div role="status" aria-live="polite" className={'flex min-h-[48vh] w-full flex-col items-center justify-center px-6 text-center ' + (dark ? 'text-slate-100' : 'text-[#2B1720]')}>
@@ -2648,6 +2648,7 @@ function MobileApp({
             <StoreProfileDropdown view={view} setView={setView} session={session} profile={profile} onOpenAuth={onOpenAuth} onSignOut={onSignOut} dark={dark} />
           </div>
         </div>
+        {loading && !['home', 'games', 'developer'].includes(view) && <div className="fixed inset-x-0 top-[112px] bottom-0 z-10" style={{ background: dark ? '#0c1222' : '#f6f5f2' }}><StoreScreenLoading view={view} dark={dark}/></div>}
         <div className="flex gap-2 px-1 pt-3">
           {view !== 'home' && (
             <button type="button" onClick={() => { setSearch(''); setView('home'); }} aria-label="Return to home" title="Return to home"
