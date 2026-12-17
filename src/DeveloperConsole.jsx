@@ -87,6 +87,13 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [adminApplications, setAdminApplications] = useState([]);
   const [applicationReviewNotes, setApplicationReviewNotes] = useState({});
   const [applications, setApplications] = useState([]);
+  const [releases, setReleases] = useState([]);
+  const [builds, setBuilds] = useState([]);
+  const [releaseAppId, setReleaseAppId] = useState('');
+  const [releaseForm, setReleaseForm] = useState({ version: '', release_notes: '' });
+  const [releaseFormOpen, setReleaseFormOpen] = useState(false);
+  const [releaseBusy, setReleaseBusy] = useState(false);
+  const [buildBusy, setBuildBusy] = useState(false);
   const [applicationFormOpen, setApplicationFormOpen] = useState(false);
   const [editingApplicationId, setEditingApplicationId] = useState('');
   const [applicationForm, setApplicationForm] = useState({ name: '', tagline: '', description: '', category: 'Tools', website_url: '', support_email: '', platform_targets: ['windows'] });
@@ -113,6 +120,15 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       const dev = developerRows?.[0] || null;
       setDeveloper(dev);
       setApplications(applicationRows || []);
+      if (applicationRows?.length) {
+        const appIds = applicationRows.map(a => a.id);
+        const releaseRows = await selectRows('application_releases', `app_id=in.(${appIds.join(',')})&select=*&order=created_at.desc`, token).catch(() => []);
+        setReleases(releaseRows || []);
+        const releaseIds = (releaseRows || []).map(r => r.id);
+        const buildRows = releaseIds.length ? await selectRows('application_builds', `release_id=in.(${releaseIds.join(',')})&select=*&order=uploaded_at.desc`, token).catch(() => []) : [];
+        setBuilds(buildRows || []);
+        if (!releaseAppId || !appIds.includes(releaseAppId)) setReleaseAppId(appIds[0]);
+      } else { setReleases([]); setBuilds([]); setReleaseAppId(''); }
       setForm({
         legal_full_name: dev?.legal_full_name || '',
         phone_number: dev?.phone_number || '',
@@ -354,6 +370,66 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       await load();
     } catch (e) { setError(e.message || 'Could not submit this application.'); }
     finally { setBusy(false); }
+  };
+
+  const createRelease = async () => {
+    const app = applications.find(a => a.id === releaseAppId);
+    if (!app) { setError('Choose an application first.'); return; }
+    setReleaseBusy(true); setError(''); setNotice('');
+    try {
+      await rpc('create_application_release', { p_app_id: app.id, p_version: releaseForm.version.trim(), p_release_notes: releaseForm.release_notes }, token);
+      setReleaseForm({ version: '', release_notes: '' }); setReleaseFormOpen(false);
+      setNotice(`Release ${releaseForm.version.trim()} created for ${app.name}.`);
+      await load();
+    } catch (e) { setError(e.message || 'Could not create the release.'); }
+    finally { setReleaseBusy(false); }
+  };
+
+  const uploadBuild = async (file, release) => {
+    if (!file || !release) return;
+    const app = applications.find(a => a.id === release.app_id);
+    if (!app) throw new Error('Application not found.');
+    const extension = (file.name.split('.').pop() || '').toLowerCase();
+    const formats = {
+      exe: ['windows','exe'], msi: ['windows','msi'], msix: ['windows','msix'],
+      deb: ['linux','deb'], rpm: ['linux','rpm'], appimage: ['linux','appimage'],
+      apk: ['android','apk'], aab: ['android','aab'],
+    };
+    const target = formats[extension];
+    if (!target) throw new Error('Unsupported package format. Supported: EXE, MSI, MSIX, DEB, RPM, AppImage, APK and AAB.');
+    if (!(app.platform_targets || []).includes(target[0])) throw new Error(`This application does not target ${target[0]}.`);
+    setBuildBusy(true); setError(''); setNotice('');
+    let storagePath = '';
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+      const sha256 = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2,'0')).join('');
+      const safeFilename = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-150) || 'package.' + extension;
+      storagePath = `${profile.id}/${app.id}/${release.id}/${crypto.randomUUID()}_${safeFilename}`;
+      await api(`${STORAGE}/object/nexastore-builds/${storagePath.split('/').map(encodeURIComponent).join('/')}`, token, {
+        method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' }, body: file,
+      });
+      await insertRows('application_builds', {
+        app_id: app.id, release_id: release.id, platform: target[0], package_format: target[1],
+        architecture: 'universal', original_filename: file.name.slice(0,255), storage_path: storagePath,
+        content_type: file.type || 'application/octet-stream', size_bytes: file.size, sha256, uploaded_by: profile.id,
+        processing_status: 'pending_validation',
+      }, token);
+      setNotice(`${file.name} uploaded. Integrity hash recorded; package validation is pending.`);
+      await load();
+    } catch (e) {
+      if (storagePath) await api(`${STORAGE}/object/nexastore-builds/${storagePath.split('/').map(encodeURIComponent).join('/')}`, token, { method: 'DELETE' }).catch(() => {});
+      throw e;
+    } finally { setBuildBusy(false); }
+  };
+
+  const submitRelease = async (release) => {
+    setReleaseBusy(true); setError(''); setNotice('');
+    try {
+      await rpc('submit_application_release', { p_release_id: release.id }, token);
+      setNotice(`Release ${release.version} submitted for NexaPulse review.`);
+      await load();
+    } catch (e) { setError(e.message || 'Could not submit the release.'); }
+    finally { setReleaseBusy(false); }
   };
 
   const createOrganization = async () => {
@@ -601,7 +677,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
           <aside className={`rounded-xl p-3 h-fit lg:sticky lg:top-5 ${dark ? 'bg-white/[0.04]' : 'bg-[#faf6f6]'}`}>
             <div className="flex items-center gap-2 px-2 pb-3 border-b border-current/10"><Package size={19} className="text-[#7A263A]"/><div><p className={`text-sm font-bold ${heading}`}>Developer workspace</p><p className={`text-[11px] ${muted}`}>Application publishing</p></div></div>
             <nav className="mt-3 space-y-1" aria-label="Developer sections">
-              {[{id:'applications',label:'My applications',Icon:Package,count:applications.length},{id:'profile',label:'Developer profile',Icon:UserRound},{id:'organisations',label:'Organisations',Icon:Building2,count:organizations.length},{id:'verification',label:'Identity verification',Icon:FileText}].filter(item => item.id !== 'organisations' || organizations.length > 0).map(item=><button key={item.id} onClick={()=>setDeveloperSection(item.id)} className={'w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium '+(developerSection===item.id?'bg-[#7A263A] text-white':(dark?'text-slate-300 hover:bg-white/10':'text-[#59474d] hover:bg-[#f0e5e7]'))}><item.Icon size={16}/><span className="flex-1">{item.label}</span>{item.count!==undefined&&<span className="text-[11px] opacity-75">{item.count}</span>}</button>)}
+              {[{id:'applications',label:'My applications',Icon:Package,count:applications.length},{id:'releases',label:'Releases',Icon:Rocket,count:releases.length},{id:'builds',label:'Build uploads',Icon:Upload,count:builds.length},{id:'profile',label:'Developer profile',Icon:UserRound},{id:'organisations',label:'Organisations',Icon:Building2,count:organizations.length},{id:'verification',label:'Identity verification',Icon:FileText}].filter(item => item.id !== 'organisations' || organizations.length > 0).map(item=><button key={item.id} onClick={()=>setDeveloperSection(item.id)} className={'w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium '+(developerSection===item.id?'bg-[#7A263A] text-white':(dark?'text-slate-300 hover:bg-white/10':'text-[#59474d] hover:bg-[#f0e5e7]'))}><item.Icon size={16}/><span className="flex-1">{item.label}</span>{item.count!==undefined&&<span className="text-[11px] opacity-75">{item.count}</span>}</button>)}
             </nav>
           </aside>
           <div className="min-w-0 space-y-5">
@@ -648,7 +724,37 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
             {app.description && <p className={`text-sm whitespace-pre-wrap ${muted}`}>{app.description}</p>}
             <div className="flex flex-wrap gap-2">{app.workflow_status==='draft' && <><button onClick={()=>editApplication(app)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/> Edit draft</button><button disabled={busy} onClick={()=>submitApplication(app)} className="inline-flex items-center gap-2 rounded-lg bg-[#7A263A] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50"><Send size={14}/> Submit for review</button></>}{app.workflow_status!=='draft' && <p className={`text-xs ${muted}`}>{app.workflow_status==='submitted' ? 'Submitted to NexaPulse. Awaiting review.' : 'This application is no longer editable from the draft form.'}</p>}</div>
           </div>)}</div>
-          <p className={`text-xs ${muted}`}>Application drafts and submissions are linked to your verified individual developer account. Build uploads, release management and review decisions will be added as the next publishing workflow stage.</p>
+          <p className={`text-xs ${muted}`}>Application drafts and submissions are linked to your verified individual developer account.</p>
+        </section>
+      )}
+
+      {developer && developer.account_status === 'active' && ['releases','builds'].includes(developerSection) && (
+        <section style={{display: !isAdmin && ['releases','builds'].includes(developerSection) ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className={`text-lg font-bold ${heading}`}>{developerSection === 'releases' ? 'Release management' : 'Build uploads'}</h2><p className={`text-xs mt-1 ${muted}`}>Create a versioned release first, then attach its platform packages.</p></div>
+            <button onClick={()=>setReleaseFormOpen(v=>!v)} disabled={!applications.length} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> New release</button>
+          </div>
+          {!applications.length && <p className={`rounded-xl border border-dashed p-5 text-sm ${muted}`}>Create an application before creating releases.</p>}
+          {applications.length > 0 && <label className={`block text-xs font-semibold ${muted}`}>Application<select className={`${field} mt-1.5`} value={releaseAppId || applications[0].id} onChange={e=>setReleaseAppId(e.target.value)}>{applications.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+          {releaseFormOpen && <div className={`rounded-xl border p-4 space-y-3 ${dark?'border-white/10 bg-white/[0.025]':'border-[#eadfe1] bg-[#fdfafb]'}`}>
+            <h3 className={`font-semibold ${heading}`}>Create release</h3>
+            <label className={`block text-xs font-semibold ${muted}`}>Version *<input className={`${field} mt-1.5`} value={releaseForm.version} onChange={e=>setReleaseForm(o=>({...o,version:e.target.value}))} placeholder="1.0.0" maxLength={64}/></label>
+            <label className={`block text-xs font-semibold ${muted}`}>Release notes<textarea className={`${field} mt-1.5`} rows={4} maxLength={10000} value={releaseForm.release_notes} onChange={e=>setReleaseForm(o=>({...o,release_notes:e.target.value}))} placeholder="Describe changes, fixes and known issues."/></label>
+            <div className="flex gap-2"><button disabled={releaseBusy || !releaseForm.version.trim()} onClick={createRelease} className="rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold">{releaseBusy?'Creating…':'Create release'}</button><button onClick={()=>setReleaseFormOpen(false)} disabled={releaseBusy} className="rounded-xl border px-4 py-2.5 text-sm">Cancel</button></div>
+          </div>}
+          <div className="space-y-3">
+            {releases.filter(r=>r.app_id===(releaseAppId || applications[0]?.id)).map(release=>{
+              const releaseBuilds=builds.filter(b=>b.release_id===release.id);
+              return <div key={release.id} className={`rounded-xl border p-4 space-y-3 ${dark?'border-white/10':'border-[#eadfe1]'}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className={`font-semibold ${heading}`}>Version {release.version}</h3><p className={`text-xs mt-1 ${muted}`}>{new Date(release.created_at).toLocaleString()}</p></div><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone(release.status)}`}>{niceStatus(release.status)}</span></div>
+                {release.release_notes && <p className={`text-sm whitespace-pre-wrap ${muted}`}>{release.release_notes}</p>}
+                <div className="space-y-2">{releaseBuilds.map(build=><div key={build.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04] p-3 text-xs"><Package size={15}/><span className={`font-semibold ${heading}`}>{build.original_filename}</span><span className={muted}>{build.platform.toUpperCase()} · {build.package_format.toUpperCase()} · {(build.size_bytes/1048576).toFixed(1)} MB</span><span className={`ml-auto ${muted}`}>{niceStatus(build.processing_status)}</span></div>)}</div>
+                {release.status==='draft' && <div className="flex flex-wrap gap-2 items-center"><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Upload size={14}/>{buildBusy?'Uploading…':'Upload build'}<input type="file" className="hidden" accept=".exe,.msi,.msix,.deb,.rpm,.AppImage,.appimage,.apk,.aab" disabled={buildBusy} onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{await uploadBuild(file,release);}catch(err){setError(err.message||'Build upload failed.');}}}/></label><button disabled={releaseBusy || releaseBuilds.length===0} onClick={()=>submitRelease(release)} className="inline-flex items-center gap-2 rounded-lg bg-[#7A263A] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50"><Send size={14}/> Submit release for review</button></div>}
+                <p className={`text-[11px] ${muted}`}>SHA-256 checksums are recorded. New uploads remain private and await package validation; upload does not publish the application.</p>
+              </div>;
+            })}
+            {releases.filter(r=>r.app_id===(releaseAppId || applications[0]?.id)).length===0 && applications.length>0 && <p className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>No releases yet. Create a version to begin.</p>}
+          </div>
         </section>
       )}
 
