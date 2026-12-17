@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X, LayoutDashboard, MailPlus, ClipboardCheck, Users, ScrollText, Package, ShieldAlert, Rocket, ChartNoAxesCombined, Settings2, Laptop, Smartphone, Pencil, Save } from 'lucide-react';
+import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X, LayoutDashboard, MailPlus, ClipboardCheck, Users, ScrollText, Package, ShieldAlert, Rocket, ChartNoAxesCombined, Settings2, Laptop, Smartphone, Pencil, Save, ChevronDown, Search, Check } from 'lucide-react';
 
 const SUPABASE_URL = 'https://mapswtriwoxlscjdakpk.supabase.co';
 const REST = `${SUPABASE_URL}/rest/v1`;
@@ -90,7 +90,9 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [releases, setReleases] = useState([]);
   const [builds, setBuilds] = useState([]);
   const [releaseAppId, setReleaseAppId] = useState('');
-  const [releaseForm, setReleaseForm] = useState({ version: '', release_notes: '' });
+  const [applicationPickerOpen, setApplicationPickerOpen] = useState(false);
+  const [applicationPickerSearch, setApplicationPickerSearch] = useState('');
+  const [releaseForm, setReleaseForm] = useState({ version: '', release_notes: '', release_channel: 'internal' });
   const [releaseFormOpen, setReleaseFormOpen] = useState(false);
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [buildBusy, setBuildBusy] = useState(false);
@@ -377,8 +379,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     if (!app) { setError('Choose an application first.'); return; }
     setReleaseBusy(true); setError(''); setNotice('');
     try {
-      await rpc('create_application_release', { p_app_id: app.id, p_version: releaseForm.version.trim(), p_release_notes: releaseForm.release_notes }, token);
-      setReleaseForm({ version: '', release_notes: '' }); setReleaseFormOpen(false);
+      await rpc('create_application_release', { p_app_id: app.id, p_version: releaseForm.version.trim(), p_release_notes: releaseForm.release_notes, p_release_channel: releaseForm.release_channel }, token);
+      setReleaseForm({ version: '', release_notes: '', release_channel: 'internal' }); setReleaseFormOpen(false);
       setNotice(`Release ${releaseForm.version.trim()} created for ${app.name}.`);
       await load();
     } catch (e) { setError(e.message || 'Could not create the release.'); }
@@ -735,12 +737,17 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
             <button onClick={()=>setReleaseFormOpen(v=>!v)} disabled={!applications.length} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> New release</button>
           </div>
           {!applications.length && <p className={`rounded-xl border border-dashed p-5 text-sm ${muted}`}>Create an application before creating releases.</p>}
-          {applications.length > 0 && <label className={`block text-xs font-semibold ${muted}`}>Application<select className={`${field} mt-1.5`} value={releaseAppId || applications[0].id} onChange={e=>setReleaseAppId(e.target.value)}>{applications.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
-          {releaseFormOpen && <div className={`rounded-xl border p-4 space-y-3 ${dark?'border-white/10 bg-white/[0.025]':'border-[#eadfe1] bg-[#fdfafb]'}`}>
-            <h3 className={`font-semibold ${heading}`}>Create release</h3>
-            <label className={`block text-xs font-semibold ${muted}`}>Version *<input className={`${field} mt-1.5`} value={releaseForm.version} onChange={e=>setReleaseForm(o=>({...o,version:e.target.value}))} placeholder="1.0.0" maxLength={64}/></label>
+          {applications.length > 0 && <div className="space-y-2"><label className={`block text-xs font-semibold ${muted}`}>Application</label><div className="relative"><button type="button" aria-expanded={applicationPickerOpen} onClick={()=>{setApplicationPickerOpen(v=>!v);setApplicationPickerSearch('');}} className={`w-full flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all hover:border-[#7A263A] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#7A263A]/20 ${dark?'bg-[#111827] border-white/10':'bg-white border-[#e5dadd]'}`}><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F4E9EB] text-[#7A263A]"><Package size={19}/></span><span className="min-w-0 flex-1"><span className={`block text-sm font-semibold ${heading}`}>{(applications.find(a=>a.id===(releaseAppId||applications[0].id))||applications[0]).name}</span><span className={`mt-0.5 block text-xs ${muted}`}>Choose the application for this {developerSection==='builds'?'upload':'release'}</span></span><ChevronDown size={18} className={`${muted} transition-transform ${applicationPickerOpen?'rotate-180':''}`}/></button>{applicationPickerOpen&&<div className={`absolute z-30 mt-2 w-full overflow-hidden rounded-2xl border shadow-xl ${dark?'bg-[#171d2a] border-white/10':'bg-white border-[#e5dadd]'}`}><div className="p-3 border-b border-black/5 dark:border-white/10"><div className="flex items-center gap-2 rounded-xl border px-3"><Search size={15}/><input autoFocus value={applicationPickerSearch} onChange={e=>setApplicationPickerSearch(e.target.value)} placeholder="Find an application…" className={`w-full bg-transparent py-2.5 text-sm outline-none ${heading}`}/></div></div><div className="max-h-60 overflow-y-auto p-2">{applications.filter(a=>a.name.toLowerCase().includes(applicationPickerSearch.toLowerCase())).map(app=><button type="button" key={app.id} onClick={()=>{setReleaseAppId(app.id);setApplicationPickerOpen(false);}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-[#F4E9EB] dark:hover:bg-white/5 ${app.id===(releaseAppId||applications[0].id)?'bg-[#F4E9EB]/70 dark:bg-white/5':''}`}><Package size={17}/><span className={`flex-1 text-sm font-semibold ${heading}`}>{app.name}</span>{app.id===(releaseAppId||applications[0].id)&&<Check size={17} className="text-[#7A263A]"/>}</button>)}</div></div>}</div></div>}
+          {releaseFormOpen && <div className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${dark?'border-white/10 bg-white/[0.025]':'border-[#eadfe1] bg-[#fdfafb]'}`}>
+            <div><h3 className={`font-semibold ${heading}`}>Create release</h3><p className={`mt-1 text-xs ${muted}`}>The application version and release version serve different purposes.</p></div>
+            {(() => { const app=applications.find(a=>a.id===releaseAppId)||applications[0]; return <div className="grid gap-3 sm:grid-cols-2">
+              <div className={`rounded-xl border p-3 ${dark?'border-white/10 bg-white/[0.025]':'border-[#eadfe1] bg-white'}`}><p className={`text-[11px] font-semibold uppercase tracking-wide ${muted}`}>Current application version</p><p className={`mt-1 text-lg font-bold ${heading}`}>{app?.version||'Not set'}</p></div>
+              <div className={`rounded-xl border p-3 ${dark?'border-white/10 bg-white/[0.025]':'border-[#eadfe1] bg-white'}`}><p className={`text-[11px] font-semibold uppercase tracking-wide ${muted}`}>Release status</p><p className="mt-1 flex items-center gap-2 text-lg font-bold text-amber-700"><span className="h-2 w-2 rounded-full bg-amber-500"/>Draft</p><p className={`mt-1 text-[11px] ${muted}`}>Managed automatically by NexaStore</p></div>
+            </div>; })()}
+            <label className={`block text-xs font-semibold ${muted}`}>Release version *<input className={`${field} mt-1.5`} value={releaseForm.version} onChange={e=>setReleaseForm(o=>({...o,version:e.target.value}))} placeholder="1.0.1" maxLength={64}/><span className={`mt-1 block text-[11px] font-normal ${muted}`}>Example: 1.0.1</span></label>
+            <label className={`block text-xs font-semibold ${muted}`}>Release channel<select className={`${field} mt-1.5 cursor-pointer`} value={releaseForm.release_channel} onChange={e=>setReleaseForm(o=>({...o,release_channel:e.target.value}))}><option value="internal">Internal testing · Private</option><option value="beta">Public beta · Requires NexaPulse approval</option><option value="stable">Stable · Requires NexaPulse approval</option></select></label>
             <label className={`block text-xs font-semibold ${muted}`}>Release notes<textarea className={`${field} mt-1.5`} rows={4} maxLength={10000} value={releaseForm.release_notes} onChange={e=>setReleaseForm(o=>({...o,release_notes:e.target.value}))} placeholder="Describe changes, fixes and known issues."/></label>
-            <div className="flex gap-2"><button disabled={releaseBusy || !releaseForm.version.trim()} onClick={createRelease} className="rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold">{releaseBusy?'Creating…':'Create release'}</button><button onClick={()=>setReleaseFormOpen(false)} disabled={releaseBusy} className="rounded-xl border px-4 py-2.5 text-sm">Cancel</button></div>
+            <div className="flex flex-wrap gap-2"><button disabled={releaseBusy || !releaseForm.version.trim()} onClick={createRelease} className="rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold">{releaseBusy?'Creating…':'Create release'}</button><button onClick={()=>setReleaseFormOpen(false)} disabled={releaseBusy} className="rounded-xl border px-4 py-2.5 text-sm">Cancel</button></div>
           </div>}
           <div className="space-y-3">
             {releases.filter(r=>r.app_id===(releaseAppId || applications[0]?.id)).map(release=>{
