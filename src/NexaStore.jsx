@@ -3380,10 +3380,10 @@ function NexaStore() {
       {selectedApp && (
         <>
           <div className="md:hidden">
-            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => { setSelectedApp(null); setSelectedAppId(null); }} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
+            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => { setSelectedApp(null); setSelectedAppId(null); try { const url = new URL(window.location.href); url.searchParams.delete('app'); window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash); } catch {} }} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
           </div>
           <div className="hidden md:block">
-            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => { setSelectedApp(null); setSelectedAppId(null); }} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
+            <AppDetailModal app={selectedApp} session={session} profile={profile} onClose={() => { setSelectedApp(null); setSelectedAppId(null); try { const url = new URL(window.location.href); url.searchParams.delete('app'); window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash); } catch {} }} onInstall={handleInstall} onOpenAuth={() => setShowAuthModal(true)} dark={dark} installState={installState} showToast={showToast} owned={isOwned(selectedApp)} />
           </div>
         </>
       )}
