@@ -53,6 +53,10 @@ function fileId() {
 
 export default function DeveloperConsole({ session, profile, onOpenAuth, dark = false, showToast }) {
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('');
+  const [reviewingId, setReviewingId] = useState('');
+  const [statusBusyKey, setStatusBusyKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -140,6 +144,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       setError(e.message || 'Could not load the Developer Console.');
     } finally {
       setLoading(false);
+      setHasLoaded(true);
     }
   }, [token, profile?.id]);
 
@@ -344,7 +349,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       setError('Enter a reason before changing an account status.');
       return;
     }
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true); setStatusBusyKey(key); setError(''); setNotice('');
     try {
       await rpc('set_developer_account_status', {
         p_subject_type: subjectType,
@@ -357,11 +362,11 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       await load();
     } catch (e) {
       setError(e.message || 'Could not change account status.');
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setStatusBusyKey(''); }
   };
 
   const review = async (item, decision) => {
-    setBusy(true); setError('');
+    setBusy(true); setReviewingId(`${item.id}:${decision}`); setError('');
     try {
       await rpc('review_developer_verification', {
         p_verification_id: item.id,
@@ -371,10 +376,22 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       setNotice(`Verification marked ${niceStatus(decision).toLowerCase()}.`);
       await load();
     } catch (e) { setError(e.message || 'Could not update verification.'); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setReviewingId(''); }
+  };
+
+  const copyInvitationLink = async (url) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable in this browser. Copy the link manually.');
+      await navigator.clipboard.writeText(url);
+      setCopyStatus('Invitation link copied.');
+    } catch (e) { setCopyStatus(e.message || 'Could not copy the invitation link.'); }
   };
 
   const openEvidence = async (item) => {
+    const popup = window.open('', '_blank');
+    if (!popup) { setError('Your browser blocked the document tab. Allow pop-ups for NexaStore and try again.'); return; }
+    popup.document.title = 'Opening verification evidence…';
+    popup.document.body.textContent = 'Loading secure document…';
     try {
       const path = item.object_path.split('/').map(encodeURIComponent).join('/');
       const response = await fetch(`${STORAGE}/object/authenticated/${BUCKET}/${path}`, {
@@ -382,22 +399,22 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       });
       if (!response.ok) throw new Error('Evidence file could not be opened.');
       const blobUrl = URL.createObjectURL(await response.blob());
-      window.open(blobUrl, '_blank', 'noopener,noreferrer');
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-    } catch (e) { setError(e.message || 'Could not open evidence.'); }
+      popup.location.href = blobUrl;
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (e) { popup.close(); setError(e.message || 'Could not open evidence.'); }
   };
 
   if (!session || !profile?.id) {
     return <div className={`max-w-3xl mx-auto p-6 rounded-2xl border ${panel}`}><h2 className={`text-xl font-bold ${heading}`}>Developer Console</h2><p className={`text-sm mt-2 ${muted}`}>Sign in to access developer tools and invitations.</p><button onClick={onOpenAuth} className="mt-4 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold">Sign in</button></div>;
   }
 
-  if (loading) return <div className={`max-w-5xl mx-auto p-6 ${muted}`}>Loading Developer Console…</div>;
+  if (loading && !hasLoaded) return <div className={`max-w-5xl mx-auto p-6 ${muted}`}><div className="flex items-center gap-2"><RefreshCw size={16} className="animate-spin"/> Loading Developer Console…</div></div>;
 
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-0 py-5 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-[.12em] text-[#7A263A]">NexaStore · NexaPulse</p><h1 className={`text-2xl md:text-3xl font-bold mt-1 ${heading}`}>Developer Console</h1><p className={`text-sm mt-2 ${muted}`}>Developer identity, organisation verification and publishing eligibility.</p></div>
-        <button onClick={load} className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${panel} ${heading}`}><RefreshCw size={15}/> Refresh</button>
+        <button onClick={load} className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${panel} ${heading}`}><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/> {loading ? 'Refreshing…' : 'Refresh'}</button>
       </div>
       {error && <div className="rounded-xl border border-red-200 bg-red-50 text-red-800 px-4 py-3 text-sm flex gap-2"><AlertCircle size={17} className="shrink-0 mt-0.5"/>{error}</div>}
       {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 px-4 py-3 text-sm flex gap-2"><CheckCircle2 size={17} className="shrink-0 mt-0.5"/>{notice}</div>}
@@ -417,7 +434,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
             <div className="min-w-0 space-y-5">
               <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.1em] text-[#7A263A]">NexaPulse · Platform administration</p><h2 className="text-xl font-bold mt-1 text-[#2b1720]">{({overview:'Overview',invitations:'Developer invitations',reviews:'Verification review',developers:'Developer accounts',organisations:'Organisations',audit:'Audit activity'})[adminSection]}</h2></div><span className="text-xs rounded-full px-2.5 py-1 bg-[#F4E9EB] text-[#7A263A]">Administrator</span></div>
               {adminSection==='overview' && <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">{[{label:'Developer accounts',value:adminDeveloperProfiles.length,Icon:Users},{label:'Organisations',value:adminOrganizations.length,Icon:Building2},{label:'Pending reviews',value:adminQueue.length,Icon:ClipboardCheck},{label:'Recent audit events',value:adminAuditLogs.length,Icon:ScrollText}].map(item=><div key={item.label} className="rounded-xl border border-[#eadfe1] bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs text-[#75666a]">{item.label}</span><item.Icon size={17} className="text-[#7A263A]"/></div><p className="text-2xl font-bold mt-2 text-[#2b1720]">{item.value}</p></div>)}</div>}
-              <div className="flex justify-end"><button onClick={load} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"><RefreshCw size={15}/> Refresh data</button></div>
+              <div className="flex justify-end"><button onClick={load} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/> {loading ? 'Refreshing…' : 'Refresh data'}</button></div>
           <div className="grid md:grid-cols-2 gap-5">
             <div style={{display:adminSection==="invitations" ? "block" : "none"}} className="space-y-3">
               <h3 className={`font-semibold ${heading}`}>Create developer invitation</h3>
@@ -433,15 +450,15 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                   <option value="owner">Owner</option><option value="manager">Manager</option><option value="member">Member</option>
                 </select>
               </>}
-              <button disabled={busy} onClick={createInvitation} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={15}/> Create invitation</button>
-              {createdInvite && <div className="rounded-xl bg-[#F4E9EB] p-3 text-sm text-[#4b202d] space-y-2"><p className="font-semibold">Invitation created for {createdInvite.email}</p><p className="text-xs">Expires: {new Date(createdInvite.expires_at).toLocaleString()}</p><div className="break-all text-xs">{createdInvite.url}</div><button onClick={() => navigator.clipboard?.writeText(createdInvite.url)} className="inline-flex items-center gap-2 font-semibold"><Copy size={14}/> Copy invitation link</button></div>}
+              <button disabled={busy} onClick={createInvitation} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{busy ? <RefreshCw size={15} className="animate-spin"/> : <Send size={15}/>} {busy ? 'Creating invitation…' : 'Create invitation'}</button>
+              {createdInvite && <div className="rounded-xl bg-[#F4E9EB] p-3 text-sm text-[#4b202d] space-y-2"><p className="font-semibold">Invitation created for {createdInvite.email}</p><p className="text-xs">Expires: {new Date(createdInvite.expires_at).toLocaleString()}</p><div className="break-all text-xs">{createdInvite.url}</div><button onClick={() => copyInvitationLink(createdInvite.url)} className="inline-flex items-center gap-2 font-semibold"><Copy size={14}/> Copy invitation link</button>{copyStatus && <p role="status" className="text-xs font-medium">{copyStatus}</p>}</div>}
             </div>
             <div style={{display:adminSection==="organisations" ? "block" : "none"}} className="space-y-3">
               <h3 className={`font-semibold ${heading}`}>Create organisation record</h3>
               <input className={field} placeholder="Public organisation name" value={orgCreate.display_name} onChange={e => setOrgCreate(o => ({...o,display_name:e.target.value}))}/>
               <input className={field} placeholder="Registered legal name" value={orgCreate.legal_name} onChange={e => setOrgCreate(o => ({...o,legal_name:e.target.value}))}/>
               <input className={field} maxLength={2} placeholder="Country code (e.g. US, GB)" value={orgCreate.country_code} onChange={e => setOrgCreate(o => ({...o,country_code:e.target.value.toUpperCase()}))}/>
-              <button disabled={busy} onClick={createOrganization} className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> Create organisation</button>
+              <button disabled={busy} onClick={createOrganization} className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">{busy ? <RefreshCw size={15} className="animate-spin"/> : <Plus size={15}/>} {busy ? 'Creating organisation…' : 'Create organisation'}</button>
               <p className={`text-xs leading-relaxed ${muted}`}>Create the organisation record first, then issue an Owner invitation from the invitation form.</p>
             </div>
           </div>
@@ -458,7 +475,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                 <div className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${heading}`}>{item.subject_type === 'individual' ? (applicant?.legal_full_name || applicant?.display_name || 'Individual developer') : (org?.display_name || 'Organisation')}</span>{item.subject_type === 'organization' && <span className={`text-xs ${muted}`}>{org?.legal_name || ''} · {org?.country_code || 'Country not supplied'} · {org?.registration_status === 'registered' ? 'Registered' : 'Unregistered studio'} · {item.representative_full_name || 'Representative not supplied'}{item.representative_title ? ` · ${item.representative_title}` : ''}</span>}{item.subject_type === 'individual' && <span className={`text-xs ${muted}`}>{applicant?.country_code || 'Country not supplied'} · {applicant?.display_name || ''}</span>}<span className={`text-xs px-2.5 py-1 rounded-full ${statusTone(item.verification_status)}`}>{niceStatus(item.verification_status)}</span><span className={`text-xs ml-auto ${muted}`}>{new Date(item.submitted_at).toLocaleDateString()}</span></div>
                 <div className="flex flex-wrap gap-2">{docs.map(doc => <button key={doc.id} onClick={() => openEvidence(doc)} className="inline-flex items-center gap-2 text-xs rounded-lg border px-3 py-2"><FileText size={14}/>{doc.evidence_type.replaceAll('_',' ')}<ExternalLink size={12}/></button>)}</div>
                 <textarea className={field} rows={2} placeholder="Reviewer notes (optional)" value={reviewNotes[item.id] || ''} onChange={e => setReviewNotes(o => ({...o,[item.id]:e.target.value}))}/>
-                <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => review(item,'verified')} className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold">Verify</button><button disabled={busy} onClick={() => review(item,'needs_more_info')} className="rounded-lg bg-amber-100 text-amber-900 px-3 py-2 text-xs font-semibold">Request more information</button><button disabled={busy} onClick={() => review(item,'rejected')} className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-xs font-semibold">Reject</button></div>
+                <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={() => review(item,'verified')} className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs font-semibold disabled:opacity-50">{reviewingId===`${item.id}:verified` ? 'Verifying…' : 'Verify'}</button><button disabled={busy} onClick={() => review(item,'needs_more_info')} className="rounded-lg bg-amber-100 text-amber-900 px-3 py-2 text-xs font-semibold disabled:opacity-50">{reviewingId===`${item.id}:needs_more_info` ? 'Submitting…' : 'Request more information'}</button><button disabled={busy} onClick={() => review(item,'rejected')} className="rounded-lg bg-red-50 text-red-700 px-3 py-2 text-xs font-semibold disabled:opacity-50">{reviewingId===`${item.id}:rejected` ? 'Rejecting…' : 'Reject'}</button></div>
               </div>;
             })}
           </div>
@@ -470,7 +487,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                 const key = `individual:${developerAccount.user_id}`;
                 return <div key={developerAccount.user_id} className={`rounded-xl border p-3 space-y-2 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
                   <div className="flex items-start justify-between gap-2"><div><p className={`text-sm font-semibold ${heading}`}>{developerAccount.legal_full_name || developerAccount.display_name}</p><p className={`text-xs mt-1 ${muted}`}>{developerAccount.display_name} · {developerAccount.country_code || 'Country not supplied'}</p></div><span className={`text-[11px] rounded-full px-2 py-1 ${statusTone(developerAccount.account_status)}`}>{niceStatus(developerAccount.account_status)}</span></div>
-                  {['active','suspended'].includes(developerAccount.account_status) && <><input className={field} value={accountReasons[key] || ''} onChange={e=>setAccountReasons(old=>({...old,[key]:e.target.value}))} placeholder="Reason for status change"/><button disabled={busy || !(accountReasons[key] || '').trim()} onClick={()=>setAccountStatus('individual',developerAccount.user_id,developerAccount.account_status==='suspended'?'active':'suspended')} className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 ${developerAccount.account_status==='suspended'?'bg-emerald-700 text-white':'bg-red-50 text-red-700'}`}>{developerAccount.account_status==='suspended'?'Reactivate account':'Suspend account'}</button></>}
+                  {['active','suspended'].includes(developerAccount.account_status) && <><input className={field} value={accountReasons[key] || ''} onChange={e=>setAccountReasons(old=>({...old,[key]:e.target.value}))} placeholder="Reason for status change"/><button disabled={busy || !(accountReasons[key] || '').trim()} onClick={()=>setAccountStatus('individual',developerAccount.user_id,developerAccount.account_status==='suspended'?'active':'suspended')} className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 ${developerAccount.account_status==='suspended'?'bg-emerald-700 text-white':'bg-red-50 text-red-700'}`}>{statusBusyKey===key ? 'Updating…' : developerAccount.account_status==='suspended'?'Reactivate account':'Suspend account'}</button></>}
                 </div>;
               })}
             </div>
@@ -482,7 +499,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                 const key = `organization:${org.id}`;
                 return <div key={org.id} className={`rounded-xl border p-3 space-y-2 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
                   <div className="flex items-start justify-between gap-2"><div><p className={`text-sm font-semibold ${heading}`}>{org.display_name}</p><p className={`text-xs mt-1 ${muted}`}>{org.legal_name} · {org.country_code || 'Country not supplied'}</p></div><span className={`text-[11px] rounded-full px-2 py-1 ${statusTone(org.account_status)}`}>{niceStatus(org.account_status)}</span></div>
-                  {['active','suspended'].includes(org.account_status) && <><input className={field} value={accountReasons[key] || ''} onChange={e=>setAccountReasons(old=>({...old,[key]:e.target.value}))} placeholder="Reason for status change"/><button disabled={busy || !(accountReasons[key] || '').trim()} onClick={()=>setAccountStatus('organization',org.id,org.account_status==='suspended'?'active':'suspended')} className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 ${org.account_status==='suspended'?'bg-emerald-700 text-white':'bg-red-50 text-red-700'}`}>{org.account_status==='suspended'?'Reactivate organisation':'Suspend organisation'}</button></>}
+                  {['active','suspended'].includes(org.account_status) && <><input className={field} value={accountReasons[key] || ''} onChange={e=>setAccountReasons(old=>({...old,[key]:e.target.value}))} placeholder="Reason for status change"/><button disabled={busy || !(accountReasons[key] || '').trim()} onClick={()=>setAccountStatus('organization',org.id,org.account_status==='suspended'?'active':'suspended')} className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 ${org.account_status==='suspended'?'bg-emerald-700 text-white':'bg-red-50 text-red-700'}`}>{statusBusyKey===key ? 'Updating…' : org.account_status==='suspended'?'Reactivate organisation':'Suspend organisation'}</button></>}
                 </div>;
               })}
             </div>
@@ -495,6 +512,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                 <span className={`font-semibold ${heading}`}>{event.event_type.replaceAll('_',' ').replaceAll('.',' · ')}</span>
                 <span className={muted}>{event.subject_type || 'Platform'}{event.subject_id ? ` · ${event.subject_id}` : ''}</span>
                 <span className={`ml-auto ${muted}`}>{new Date(event.occurred_at).toLocaleString()}</span>
+                {event.metadata && Object.keys(event.metadata).length > 0 && <details className="w-full mt-1"><summary className={`cursor-pointer ${muted}`}>View event details</summary><pre className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-black/[0.04] dark:bg-white/[0.05] p-3 text-[11px]">{JSON.stringify(event.metadata, null, 2)}</pre></details>}
               </div>)}
             </div>
           </div>
