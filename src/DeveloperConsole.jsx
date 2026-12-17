@@ -83,6 +83,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [adminAuditLogs, setAdminAuditLogs] = useState([]);
   const [accountReasons, setAccountReasons] = useState({});
   const [adminSection, setAdminSection] = useState('overview');
+  const [developerSection, setDeveloperSection] = useState('applications');
   const [adminApplications, setAdminApplications] = useState([]);
   const [applicationReviewNotes, setApplicationReviewNotes] = useState({});
   const [applications, setApplications] = useState([]);
@@ -104,7 +105,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       const admin = adminResult === true;
       setIsAdmin(admin);
 
-      const [developerRows, memberRows] = await Promise.all([
+      const [developerRows, memberRows, applicationRows] = await Promise.all([
         selectRows('developer_profiles', `user_id=eq.${profile.id}&select=*&limit=1`, token),
         selectRows('organization_members', `user_id=eq.${profile.id}&membership_status=eq.active&select=organization_id,membership_role,membership_status`, token).catch(() => []),
         selectRows('apps', `dev_id=eq.${profile.id}&select=id,name,tagline,description,category,version,workflow_status,platform_targets,website_url,support_email,created_at,updated_at,submitted_at&order=updated_at.desc`, token).catch(() => []),
@@ -595,12 +596,22 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
         </section>
       )}
 
+      {!isAdmin && <section className={`rounded-2xl border p-4 md:p-5 ${panel}`}>
+        <div className="grid lg:grid-cols-[230px_minmax(0,1fr)] gap-5">
+          <aside className={`rounded-xl p-3 h-fit lg:sticky lg:top-5 ${dark ? 'bg-white/[0.04]' : 'bg-[#faf6f6]'}`}>
+            <div className="flex items-center gap-2 px-2 pb-3 border-b border-current/10"><Package size={19} className="text-[#7A263A]"/><div><p className={`text-sm font-bold ${heading}`}>Developer workspace</p><p className={`text-[11px] ${muted}`}>Application publishing</p></div></div>
+            <nav className="mt-3 space-y-1" aria-label="Developer sections">
+              {[{id:'applications',label:'My applications',Icon:Package,count:applications.length},{id:'profile',label:'Developer profile',Icon:UserRound},{id:'organisations',label:'Organisations',Icon:Building2,count:organizations.length},{id:'verification',label:'Identity verification',Icon:FileText}].filter(item => item.id !== 'organisations' || organizations.length > 0).map(item=><button key={item.id} onClick={()=>setDeveloperSection(item.id)} className={'w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium '+(developerSection===item.id?'bg-[#7A263A] text-white':(dark?'text-slate-300 hover:bg-white/10':'text-[#59474d] hover:bg-[#f0e5e7]'))}><item.Icon size={16}/><span className="flex-1">{item.label}</span>{item.count!==undefined&&<span className="text-[11px] opacity-75">{item.count}</span>}</button>)}
+            </nav>
+          </aside>
+          <div className="min-w-0 space-y-5">
+            <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.1em] text-[#7A263A]">NexaPulse · Developer portal</p><h2 className={`text-xl font-bold mt-1 ${heading}`}>{({applications:'My applications',profile:'Developer profile',organisations:'Your organisations',verification:'Identity verification'})[developerSection]}</h2></div><span className={`text-xs rounded-full px-2.5 py-1 ${statusTone(developer?.account_status || 'pending')}`}>{niceStatus(developer?.account_status || 'invitation required')}</span></div>
       {!isAdmin && !developer && organizations.length === 0 && (
         <section className={`rounded-2xl border p-6 ${panel}`}><div className="flex items-center gap-3"><ShieldCheck className="text-[#7A263A]" size={24}/><h2 className={`text-lg font-bold ${heading}`}>Invitation required</h2></div><p className={`text-sm mt-2 leading-relaxed ${muted}`}>NexaStore developer access is invitation-only. Ask a NexaPulse administrator to send an invitation to {profile.email || 'your verified email address'}. Open the invitation link while signed in with that same email address.</p></section>
       )}
 
       {developer && (
-        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+        <section style={{display: !isAdmin && developerSection === 'profile' ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex items-center gap-2"><UserRound size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Individual developer profile</h2><span className={`ml-auto text-xs rounded-full px-2.5 py-1 ${statusTone(developer.account_status)}`}>{niceStatus(developer.account_status)}</span></div>
           <div className="grid md:grid-cols-2 gap-3">
             <label className={`text-xs font-semibold ${muted}`}>Legal full name<input className={`${field} mt-1.5`} value={form.legal_full_name} onChange={e => setField('legal_full_name',e.target.value)} placeholder="Name as shown on identity document"/></label>
@@ -612,7 +623,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       )}
 
       {developer && developer.account_status === 'active' && (
-        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+        <section style={{display: !isAdmin && developerSection === 'applications' ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2"><Package size={19} className="text-[#7A263A]"/><div><h2 className={`text-lg font-bold ${heading}`}>My Applications</h2><p className={`text-xs mt-0.5 ${muted}`}>Create and manage application drafts before submitting them to NexaPulse.</p></div></div>
             <button onClick={startNewApplication} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold"><Plus size={16}/> New application</button>
@@ -642,7 +653,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       )}
 
       {organizations.length > 0 && canManageActiveOrganization && (
-        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+        <section style={{display: !isAdmin && developerSection === 'organisations' ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex items-center gap-2"><Building2 size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Your organisations</h2></div>
           <select className={field} value={activeOrganization?.id || ''} onChange={e => {setOrganizationId(e.target.value);const org=organizations.find(o=>o.id===e.target.value);if(org)setOrgForm({legal_name:org.legal_name||'',country_code:org.country_code||'',registration_status:org.registration_status||'registered',registration_number:org.registration_number||'',registered_address:org.registered_address||''});}}>
             {organizations.map(o=><option key={o.id} value={o.id}>{o.display_name} · {o.legal_name}</option>)}
@@ -663,7 +674,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       )}
 
       {(developer || organizations.length > 0) && (
-        <section className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
+        <section style={{display: !isAdmin && developerSection === 'verification' ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-2"><FileText size={19} className="text-[#7A263A]"/><h2 className={`text-lg font-bold ${heading}`}>Identity verification</h2></div><span className={`text-xs px-2.5 py-1 rounded-full ${statusTone(currentVerification?.verification_status)}`}>{niceStatus(currentVerification?.verification_status || 'not_started')}</span></div>
           <div className="flex flex-wrap gap-2"><button onClick={()=>setSubject('individual')} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='individual'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Individual</button>{organizations.length>0&&<button onClick={()=>{setSubject('organization');if(!organizationId)setOrganizationId(organizations[0].id);}} className={`rounded-full px-4 py-2 text-sm font-semibold ${subject==='organization'?'bg-[#7A263A] text-white':'bg-[#F4E9EB] text-[#7A263A]'}`}>Organisation</button>}</div>
           {subject==='organization' && (!activeOrganization || !canManageActiveOrganization) && <p className={`text-sm ${muted}`}>Only an active organisation owner or manager can submit verification. Your organisation administrator can complete this step.</p>}
@@ -675,6 +686,10 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
           {!canEditEvidence && currentVerification && <p className={`text-sm ${muted}`}>This request is {niceStatus(currentVerification.verification_status).toLowerCase()}. You can submit additional evidence if NexaPulse requests it.</p>}
         </section>
       )}
+          </div>
+        </div>
+      </section>}
+
       {isAdmin && <section className={`rounded-2xl border p-5 ${panel}`}><h3 className={`font-semibold ${heading}`}>Platform status</h3><p className={`text-sm mt-1 ${muted}`}>{adminOrganizations.length} organisation records · {adminQueue.length} verification requests awaiting action.</p><p className={`text-xs mt-2 ${muted}`}>Invitation links are single-use and expire after seven days. Send them only to the intended email address.</p></section>}
     </div>
   );
