@@ -104,6 +104,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [uploadFile, setUploadFile] = useState(null);
   const [applicationFormOpen, setApplicationFormOpen] = useState(false);
   const [editingApplicationId, setEditingApplicationId] = useState('');
+  const [identitySavingAppId, setIdentitySavingAppId] = useState('');
   const [applicationForm, setApplicationForm] = useState({ name: '', tagline: '', description: '', category: 'Tools', website_url: '', support_email: '', platform_targets: ['windows'] });
 
   const panel = dark ? 'bg-white/[0.045] border-white/10' : 'bg-white border-[#eadfe1]';
@@ -370,6 +371,20 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     finally { setBusy(false); }
   };
 
+  const updateApplicationIcon = async (app, file) => {
+    if (!app || !file) return;
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5*1024*1024) { setError('Choose a PNG, JPEG or WebP icon under 5 MB.'); return; }
+    setIdentitySavingAppId(app.id); setError(''); setNotice('');
+    try {
+      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = profile.id + '/' + app.id + '/icon_' + crypto.randomUUID() + '.' + ext;
+      await api(STORAGE + '/object/nexastore-logos/' + path.split('/').map(encodeURIComponent).join('/'), token, { method:'POST', headers:{'Content-Type':file.type,'x-upsert':'false'}, body:file });
+      const logoUrl = STORAGE + '/object/public/nexastore-logos/' + path.split('/').map(encodeURIComponent).join('/');
+      await rpc('update_developer_application_logo', { p_app_id:app.id, p_logo_url:logoUrl }, token);
+      setNotice('Application icon updated for ' + app.name + '.'); await load();
+    } catch (e) { setError(e.message || 'Could not update the application icon.'); }
+    finally { setIdentitySavingAppId(''); }
+  };
   const submitApplication = async (app) => {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -775,7 +790,11 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
           <div className="space-y-3">{applications.map(app=><div key={app.id} className={`rounded-xl border p-4 space-y-3 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className={`font-semibold ${heading}`}>{app.name}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone(app.workflow_status)}`}>{niceStatus(app.workflow_status)}</span></div><p className={`text-sm mt-1 ${muted}`}>{app.tagline}</p><p className={`text-xs mt-2 ${muted}`}>{app.category} · Version {app.version || '1.0.0'} · {(app.platform_targets || []).map(x=>x.toUpperCase()).join(', ') || 'Platforms not set'}</p></div><span className={`text-[11px] ${muted}`}>Updated {new Date(app.updated_at || app.created_at).toLocaleDateString()}</span></div>
             {app.description && <p className={`text-sm whitespace-pre-wrap ${muted}`}>{app.description}</p>}
-            <div className="flex flex-wrap gap-2">{app.workflow_status==='draft' && <><button onClick={()=>editApplication(app)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/> Edit draft</button><button disabled={busy} onClick={()=>submitApplication(app)} className="inline-flex items-center gap-2 rounded-lg bg-[#7A263A] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50"><Send size={14}/> Submit for review</button></>}{app.workflow_status!=='draft' && <p className={`text-xs ${muted}`}>{app.workflow_status==='submitted' ? 'Submitted to NexaPulse. Awaiting review.' : 'This application is no longer editable from the draft form.'}</p>}</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/>{identitySavingAppId===app.id?'Updating icon…':'Change icon'}<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={identitySavingAppId===app.id} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)updateApplicationIcon(app,file);}}/></label>
+              {app.workflow_status==='draft' && <><button onClick={()=>editApplication(app)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/> Edit draft</button><button disabled={busy} onClick={()=>submitApplication(app)} className="inline-flex items-center gap-2 rounded-lg bg-[#7A263A] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50"><Send size={14}/> Submit for review</button></>}
+              {app.workflow_status!=='draft' && <p className={`text-xs ${muted}`}>{app.workflow_status==='submitted' ? 'Submitted to NexaPulse. Awaiting review.' : 'This application is no longer editable from the draft form.'}</p>}
+            </div>
           </div>)}</div>
           <p className={`text-xs ${muted}`}>Application drafts and submissions are linked to your verified individual developer account.</p>
         </section>
