@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X, LayoutDashboard, MailPlus, ClipboardCheck, Users, ScrollText, Package, ShieldAlert, Rocket, ChartNoAxesCombined, Settings2, Laptop, Smartphone, Pencil, Save, ChevronDown, Search, Check } from 'lucide-react';
 
 const SUPABASE_URL = 'https://mapswtriwoxlscjdakpk.supabase.co';
@@ -96,6 +96,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [releaseFormOpen, setReleaseFormOpen] = useState(false);
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [buildBusy, setBuildBusy] = useState(false);
+  const buildUploadLock = useRef(false);
   const [validatingBuildId, setValidatingBuildId] = useState('');
   const [processingBuildId, setProcessingBuildId] = useState('');
   const [uploadRelease, setUploadRelease] = useState(null);
@@ -441,6 +442,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     const target = formats[extension];
     if (!target) throw new Error('Unsupported package format. Supported: EXE, MSI, MSIX, DEB, RPM, AppImage, APK and AAB.');
     if (!(app.platform_targets || []).includes(target[0])) throw new Error(`This application does not target ${target[0]}.`);
+    if (buildUploadLock.current) return;
+    buildUploadLock.current = true;
     setBuildBusy(true); setError(''); setNotice('');
     let storagePath = '';
     try {
@@ -461,8 +464,11 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       await load();
     } catch (e) {
       if (storagePath) await api(`${STORAGE}/object/nexastore-builds/${storagePath.split('/').map(encodeURIComponent).join('/')}`, token, { method: 'DELETE' }).catch(() => {});
+      if (String(e.message || '').includes('application_builds_release_platform_sha256_key')) {
+        throw new Error('This exact package has already been uploaded for this release and platform.');
+      }
       throw e;
-    } finally { setBuildBusy(false); }
+    } finally { buildUploadLock.current = false; setBuildBusy(false); }
   };
 
   const validateBuild = async (build) => {
