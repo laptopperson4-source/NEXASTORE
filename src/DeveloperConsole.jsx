@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldCheck, FileText, Upload, Building2, UserRound, Clock3, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw, Send, Plus, X, LayoutDashboard, MailPlus, ClipboardCheck, Users, ScrollText, Package, ShieldAlert, Rocket, ChartNoAxesCombined, Settings2, Laptop, Smartphone, Pencil, Save, ChevronDown, Search, Check } from 'lucide-react';
 
 const SUPABASE_URL = 'https://mapswtriwoxlscjdakpk.supabase.co';
@@ -96,16 +96,15 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [releaseFormOpen, setReleaseFormOpen] = useState(false);
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [buildBusy, setBuildBusy] = useState(false);
+  const buildUploadLock = useRef(false);
   const [validatingBuildId, setValidatingBuildId] = useState('');
   const [processingBuildId, setProcessingBuildId] = useState('');
   const [uploadRelease, setUploadRelease] = useState(null);
+  const [buildUploadReleaseId, setBuildUploadReleaseId] = useState('');
   const [uploadFile, setUploadFile] = useState(null);
-  const [uploadAppName, setUploadAppName] = useState('');
-  const [uploadAppIcon, setUploadAppIcon] = useState(null);
-  const [uploadAppIconPreview, setUploadAppIconPreview] = useState('');
-  const [uploadSavingIdentity, setUploadSavingIdentity] = useState(false);
   const [applicationFormOpen, setApplicationFormOpen] = useState(false);
   const [editingApplicationId, setEditingApplicationId] = useState('');
+  const [identitySavingAppId, setIdentitySavingAppId] = useState('');
   const [applicationForm, setApplicationForm] = useState({ name: '', tagline: '', description: '', category: 'Tools', website_url: '', support_email: '', platform_targets: ['windows'] });
 
   const panel = dark ? 'bg-white/[0.045] border-white/10' : 'bg-white border-[#eadfe1]';
@@ -372,6 +371,20 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     finally { setBusy(false); }
   };
 
+  const updateApplicationIcon = async (app, file) => {
+    if (!app || !file) return;
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 5*1024*1024) { setError('Choose a PNG, JPEG or WebP icon under 5 MB.'); return; }
+    setIdentitySavingAppId(app.id); setError(''); setNotice('');
+    try {
+      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = profile.id + '/' + app.id + '/icon_' + crypto.randomUUID() + '.' + ext;
+      await api(STORAGE + '/object/nexastore-logos/' + path.split('/').map(encodeURIComponent).join('/'), token, { method:'POST', headers:{'Content-Type':file.type,'x-upsert':'false'}, body:file });
+      const logoUrl = STORAGE + '/object/public/nexastore-logos/' + path.split('/').map(encodeURIComponent).join('/');
+      await rpc('update_developer_application_logo', { p_app_id:app.id, p_logo_url:logoUrl }, token);
+      setNotice('Application icon updated for ' + app.name + '.'); await load();
+    } catch (e) { setError(e.message || 'Could not update the application icon.'); }
+    finally { setIdentitySavingAppId(''); }
+  };
   const submitApplication = async (app) => {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -398,34 +411,10 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const openBuildUpload = (release) => {
     const app = applications.find(a => a.id === release.app_id);
     if (!app) { setError('Application not found.'); return; }
-    setUploadRelease(release); setUploadFile(null); setUploadAppName(app.name || ''); setUploadAppIcon(null); setUploadAppIconPreview(app.logo_url || ''); setError(''); setNotice('');
+    setUploadRelease(release); setUploadFile(null); setError(''); setNotice('');
   };
 
-  const closeBuildUpload = () => { if (buildBusy || uploadSavingIdentity) return; setUploadRelease(null); setUploadFile(null); setUploadAppIcon(null); setUploadAppIconPreview(''); };
-
-  const saveUploadApplicationIdentity = async () => {
-    const app = uploadRelease && applications.find(a => a.id === uploadRelease.app_id);
-    if (!app || !uploadAppName.trim()) throw new Error('Application name is required.');
-    setUploadSavingIdentity(true); setError('');
-    try {
-      if (app.workflow_status !== 'draft' && uploadAppName.trim() !== app.name) throw new Error('Application name can only be changed while its application record is a draft.');
-      if (app.workflow_status === 'draft' && uploadAppName.trim() !== app.name) {
-        await rpc('update_developer_application', { p_app_id: app.id, p_name: uploadAppName.trim(), p_tagline: app.tagline || '', p_description: app.description || '', p_category: app.category || 'Tools', p_website_url: app.website_url || null, p_support_email: app.support_email || null, p_platform_targets: app.platform_targets || ['windows'] }, token);
-      }
-      if (uploadAppIcon) {
-        if (!['image/png','image/jpeg','image/webp'].includes(uploadAppIcon.type) || uploadAppIcon.size > 5*1024*1024) throw new Error('Choose a PNG, JPEG or WebP icon under 5 MB.');
-        const ext = uploadAppIcon.type === 'image/png' ? 'png' : uploadAppIcon.type === 'image/webp' ? 'webp' : 'jpg';
-        const path = `${profile.id}/${app.id}/icon_${crypto.randomUUID()}.${ext}`;
-        await api(`${STORAGE}/object/nexastore-logos/${path.split('/').map(encodeURIComponent).join('/')}`, token, { method:'POST', headers:{'Content-Type':uploadAppIcon.type,'x-upsert':'false'}, body:uploadAppIcon });
-        const logoUrl = `${STORAGE}/object/public/nexastore-logos/${path.split('/').map(encodeURIComponent).join('/')}`;
-        await rpc('update_developer_application_logo', { p_app_id: app.id, p_logo_url: logoUrl }, token);
-      }
-      setNotice('Application identity updated.'); await load();
-      setUploadAppIcon(null);
-      const updated = await selectRows('apps', `id=eq.${app.id}&select=logo_url,name`, token).catch(()=>[]);
-      if (updated[0]) { setUploadAppName(updated[0].name || uploadAppName); setUploadAppIconPreview(updated[0].logo_url || ''); }
-    } finally { setUploadSavingIdentity(false); }
-  };
+  const closeBuildUpload = () => { if (buildBusy) return; setUploadRelease(null); setUploadFile(null); };
 
   const uploadBuild = async (file, release) => {
     if (!file || !release) return;
@@ -440,6 +429,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
     const target = formats[extension];
     if (!target) throw new Error('Unsupported package format. Supported: EXE, MSI, MSIX, DEB, RPM, AppImage, APK and AAB.');
     if (!(app.platform_targets || []).includes(target[0])) throw new Error(`This application does not target ${target[0]}.`);
+    if (buildUploadLock.current) return;
+    buildUploadLock.current = true;
     setBuildBusy(true); setError(''); setNotice('');
     let storagePath = '';
     try {
@@ -460,8 +451,11 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       await load();
     } catch (e) {
       if (storagePath) await api(`${STORAGE}/object/nexastore-builds/${storagePath.split('/').map(encodeURIComponent).join('/')}`, token, { method: 'DELETE' }).catch(() => {});
+      if (String(e.message || '').includes('application_builds_release_platform_sha256_key')) {
+        throw new Error('This exact package has already been uploaded for this release and platform.');
+      }
       throw e;
-    } finally { setBuildBusy(false); }
+    } finally { buildUploadLock.current = false; setBuildBusy(false); }
   };
 
   const validateBuild = async (build) => {
@@ -796,7 +790,11 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
           <div className="space-y-3">{applications.map(app=><div key={app.id} className={`rounded-xl border p-4 space-y-3 ${dark ? 'border-white/10' : 'border-[#eadfe1]'}`}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className={`font-semibold ${heading}`}>{app.name}</h3><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone(app.workflow_status)}`}>{niceStatus(app.workflow_status)}</span></div><p className={`text-sm mt-1 ${muted}`}>{app.tagline}</p><p className={`text-xs mt-2 ${muted}`}>{app.category} · Version {app.version || '1.0.0'} · {(app.platform_targets || []).map(x=>x.toUpperCase()).join(', ') || 'Platforms not set'}</p></div><span className={`text-[11px] ${muted}`}>Updated {new Date(app.updated_at || app.created_at).toLocaleDateString()}</span></div>
             {app.description && <p className={`text-sm whitespace-pre-wrap ${muted}`}>{app.description}</p>}
-            <div className="flex flex-wrap gap-2">{app.workflow_status==='draft' && <><button onClick={()=>editApplication(app)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/> Edit draft</button><button disabled={busy} onClick={()=>submitApplication(app)} className="inline-flex items-center gap-2 rounded-lg bg-[#7A263A] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50"><Send size={14}/> Submit for review</button></>}{app.workflow_status!=='draft' && <p className={`text-xs ${muted}`}>{app.workflow_status==='submitted' ? 'Submitted to NexaPulse. Awaiting review.' : 'This application is no longer editable from the draft form.'}</p>}</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/>{identitySavingAppId===app.id?'Updating icon…':'Change icon'}<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={identitySavingAppId===app.id} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)updateApplicationIcon(app,file);}}/></label>
+              {app.workflow_status==='draft' && <><button onClick={()=>editApplication(app)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"><Pencil size={14}/> Edit draft</button><button disabled={busy} onClick={()=>submitApplication(app)} className="inline-flex items-center gap-2 rounded-lg bg-[#7A263A] text-white px-3 py-2 text-xs font-semibold disabled:opacity-50"><Send size={14}/> Submit for review</button></>}
+              {app.workflow_status!=='draft' && <p className={`text-xs ${muted}`}>{app.workflow_status==='submitted' ? 'Submitted to NexaPulse. Awaiting review.' : 'This application is no longer editable from the draft form.'}</p>}
+            </div>
           </div>)}</div>
           <p className={`text-xs ${muted}`}>Application drafts and submissions are linked to your verified individual developer account.</p>
         </section>
@@ -805,8 +803,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       {developer && developer.account_status === 'active' && ['releases','builds'].includes(developerSection) && (
         <section style={{display: !isAdmin && ['releases','builds'].includes(developerSection) ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className={`text-lg font-bold ${heading}`}>{developerSection === 'releases' ? 'Release management' : 'Build uploads'}</h2><p className={`text-xs mt-1 ${muted}`}>Create a versioned release first, then attach its platform packages.</p></div>
-            <button onClick={()=>setReleaseFormOpen(v=>!v)} disabled={!applications.length} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> New release</button>
+            <div><h2 className={`text-lg font-bold ${heading}`}>{developerSection === 'releases' ? 'Release management' : 'Build uploads'}</h2><p className={`text-xs mt-1 ${muted}`}>{developerSection === 'releases' ? 'Create and manage versioned releases for your applications.' : 'Upload and manage platform packages attached to a draft release.'}</p></div>
+            {developerSection === 'releases' && <button onClick={()=>setReleaseFormOpen(v=>!v)} disabled={!applications.length} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> New release</button>}
           </div>
           {!applications.length && <p className={`rounded-xl border border-dashed p-5 text-sm ${muted}`}>Create an application before creating releases.</p>}
           {applications.length > 0 && <div className="space-y-2"><label className={`block text-xs font-semibold ${muted}`}>Application</label><div className="relative"><button type="button" aria-expanded={applicationPickerOpen} onClick={()=>{setApplicationPickerOpen(v=>!v);setApplicationPickerSearch('');}} className={`w-full flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all hover:border-[#7A263A] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#7A263A]/20 ${dark?'bg-[#111827] border-white/10':'bg-white border-[#e5dadd]'}`}><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F4E9EB] text-[#7A263A]"><Package size={19}/></span><span className="min-w-0 flex-1"><span className={`block text-sm font-semibold ${heading}`}>{(applications.find(a=>a.id===(releaseAppId||applications[0].id))||applications[0]).name}</span><span className={`mt-0.5 block text-xs ${muted}`}>Choose the application for this {developerSection==='builds'?'upload':'release'}</span></span><ChevronDown size={18} className={`${muted} transition-transform ${applicationPickerOpen?'rotate-180':''}`}/></button>{applicationPickerOpen&&<div className={`absolute z-30 mt-2 w-full overflow-hidden rounded-2xl border shadow-xl ${dark?'bg-[#171d2a] border-white/10':'bg-white border-[#e5dadd]'}`}><div className="p-3 border-b border-black/5 dark:border-white/10"><div className="flex items-center gap-2 rounded-xl border px-3"><Search size={15}/><input autoFocus value={applicationPickerSearch} onChange={e=>setApplicationPickerSearch(e.target.value)} placeholder="Find an application…" className={`w-full bg-transparent py-2.5 text-sm outline-none ${heading}`}/></div></div><div className="max-h-60 overflow-y-auto p-2">{applications.filter(a=>a.name.toLowerCase().includes(applicationPickerSearch.toLowerCase())).map(app=><button type="button" key={app.id} onClick={()=>{setReleaseAppId(app.id);setApplicationPickerOpen(false);}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-[#F4E9EB] dark:hover:bg-white/5 ${app.id===(releaseAppId||applications[0].id)?'bg-[#F4E9EB]/70 dark:bg-white/5':''}`}><Package size={17}/><span className={`flex-1 text-sm font-semibold ${heading}`}>{app.name}</span>{app.id===(releaseAppId||applications[0].id)&&<Check size={17} className="text-[#7A263A]"/>}</button>)}</div></div>}</div></div>}
@@ -829,16 +827,30 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                 <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className={`font-semibold ${heading}`}>Version {release.version}</h3><p className={`text-xs mt-1 ${muted}`}>{new Date(release.created_at).toLocaleString()}</p></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#F4E9EB] px-2.5 py-1 text-[11px] font-semibold text-[#7A263A]">{release.release_channel==='internal'?'Internal testing':release.release_channel==='beta'?'Public beta':'Stable'}</span><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone(release.status)}`}>{niceStatus(release.status)}</span></div></div>
                 {release.release_notes && <p className={`text-sm whitespace-pre-wrap ${muted}`}>{release.release_notes}</p>}
                 <div className="space-y-2">{releaseBuilds.map(build=><div key={build.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04] p-3 text-xs"><Package size={15}/><span className={`font-semibold ${heading}`}>{build.original_filename}</span><span className={muted}>{build.platform.toUpperCase()} · {build.package_format.toUpperCase()} · {(build.size_bytes/1048576).toFixed(1)} MB</span><span className={`ml-auto ${muted}`}>{niceStatus(build.processing_status)}</span></div>)}</div>
-                {release.status==='draft' && <div className="flex flex-wrap gap-2 items-center"><button type="button" onClick={()=>openBuildUpload(release)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold hover:border-[#7A263A]"><Upload size={14}/>Upload build</button><span className={`text-xs ${muted}`}>Packages remain private until approved.</span></div>}
                 <p className={`text-[11px] ${muted}`}>SHA-256 checksums are recorded. New uploads remain private and await package validation; upload does not publish the application.</p>
               </div>;
             })}
             {releases.filter(r=>r.app_id===(releaseAppId || applications[0]?.id)).length===0 && applications.length>0 && <p className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>No releases yet. Create a version to begin.</p>}
           </div>
           </> : <div className="space-y-3">
+            {(() => {
+              const draftReleases = releases.filter(r => r.app_id === (releaseAppId || applications[0]?.id) && r.status === 'draft');
+              const selectedReleaseId = draftReleases.some(r => r.id === buildUploadReleaseId) ? buildUploadReleaseId : (draftReleases[0]?.id || '');
+              const selectedRelease = draftReleases.find(r => r.id === selectedReleaseId);
+              return <div className={`rounded-2xl border p-4 space-y-3 ${dark?'border-white/10 bg-white/[0.025]':'border-[#eadfe1] bg-[#fdfafb]'}`}>
+                <div><h3 className={`font-semibold ${heading}`}>Upload a build</h3><p className={`mt-1 text-xs ${muted}`}>Choose a draft release, then attach its platform package.</p></div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <select className={`${field} sm:flex-1`} value={selectedReleaseId} onChange={e=>setBuildUploadReleaseId(e.target.value)} disabled={!draftReleases.length}>
+                    {draftReleases.length ? draftReleases.map(r=><option key={r.id} value={r.id}>Version {r.version} · {r.release_channel==='internal'?'Internal':r.release_channel==='beta'?'Beta':'Stable'}</option>) : <option value="">No draft releases available</option>}
+                  </select>
+                  <button type="button" onClick={()=>selectedRelease && openBuildUpload(selectedRelease)} disabled={!selectedRelease || buildBusy} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#7A263A] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Upload size={15}/>Upload build</button>
+                </div>
+                {!draftReleases.length && <p className={`text-xs ${muted}`}>Create a draft release in Release management before uploading a package.</p>}
+              </div>;
+            })()}
             <div><h3 className={`font-semibold ${heading}`}>Uploaded packages</h3><p className={`mt-1 text-xs ${muted}`}>Build files attached to your application releases, with their processing state and integrity details.</p></div>
             {builds.filter(b => b.app_id === (releaseAppId || applications[0]?.id)).length === 0
-              ? <p className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>No build packages uploaded for this application yet. Open Releases to attach a package to a draft release.</p>
+              ? <p className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>No build packages uploaded for this application yet.</p>
               : builds.filter(b => b.app_id === (releaseAppId || applications[0]?.id)).map(build => {
                 const release = releases.find(r => r.id === build.release_id);
                 return <div key={build.id} className={`rounded-xl border p-4 space-y-2 ${dark?'border-white/10':'border-[#eadfe1]'}`}>
@@ -857,11 +869,10 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
         </section>
       )}
 
-      {uploadRelease && (() => { const app=applications.find(a=>a.id===uploadRelease.app_id); return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="build-upload-title"><div className={`max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl ${dark?'bg-[#111827] border-white/10':'bg-white border-[#eadfe1]'}`}><div className="flex items-start justify-between gap-3"><div><h2 id="build-upload-title" className={`text-lg font-bold ${heading}`}>Upload application build</h2><p className={`mt-1 text-xs ${muted}`}>Confirm the application identity and select its package.</p></div><button type="button" onClick={closeBuildUpload} disabled={buildBusy||uploadSavingIdentity} className="rounded-lg p-2 hover:bg-black/5" aria-label="Close upload"><X size={18}/></button></div>
-<div className={`mt-5 rounded-2xl border p-4 ${dark?'border-white/10 bg-white/[0.03]':'border-[#eadfe1] bg-[#fdfafb]'}`}><div className="flex items-center gap-3"><div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border bg-white grid place-items-center">{uploadAppIconPreview?<img src={uploadAppIconPreview} alt="Application icon preview" className="h-full w-full object-cover"/>:<Package size={28} className="text-[#7A263A]"/>}</div><div className="min-w-0 flex-1"><p className={`font-semibold ${heading}`}>{app?.name || 'Application'}</p><p className={`mt-1 text-xs ${muted}`}>Release {uploadRelease.version} · {uploadRelease.release_channel==='internal'?'Internal testing':uploadRelease.release_channel==='beta'?'Public beta':'Stable'}</p><p className={`text-xs ${muted}`}>Application status: {niceStatus(app?.workflow_status || 'draft')}</p></div></div>
-<div className="mt-4 grid gap-3 sm:grid-cols-2"><label className={`text-xs font-semibold ${muted}`}>Application name<input className={`${field} mt-1.5`} value={uploadAppName} maxLength={80} onChange={e=>setUploadAppName(e.target.value)} disabled={app?.workflow_status!=='draft'}/>{app?.workflow_status!=='draft'&&<span className="mt-1 block font-normal">Name locked after application submission.</span>}</label><div><label className={`text-xs font-semibold ${muted}`}>Application icon</label><label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold hover:border-[#7A263A]"><Pencil size={15}/>Choose icon<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>5*1024*1024){setError('Choose a PNG, JPEG or WebP icon under 5 MB.');return;}setUploadAppIcon(f);setUploadAppIconPreview(URL.createObjectURL(f));}}/></label><p className={`mt-1 text-[11px] ${muted}`}>PNG, JPEG or WebP · Maximum 5 MB</p></div></div><div className="mt-3 flex flex-wrap items-center gap-2"><button type="button" onClick={saveUploadApplicationIdentity} disabled={uploadSavingIdentity||!uploadAppName.trim()||(!uploadAppIcon&&uploadAppName.trim()===app?.name)} className="rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50">{uploadSavingIdentity?'Saving…':'Save identity changes'}</button><span className={`text-[11px] ${muted}`}>Changes apply to the application record.</span></div></div>
+      {uploadRelease && developerSection === 'builds' && (() => { const app=applications.find(a=>a.id===uploadRelease.app_id); return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="build-upload-title"><div className={`max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl ${dark?'bg-[#111827] border-white/10':'bg-white border-[#eadfe1]'}`}><div className="flex items-start justify-between gap-3"><div><h2 id="build-upload-title" className={`text-lg font-bold ${heading}`}>Upload application build</h2><p className={`mt-1 text-xs ${muted}`}>Select a package for this release.</p></div><button type="button" onClick={closeBuildUpload} disabled={buildBusy} className="rounded-lg p-2 hover:bg-black/5" aria-label="Close upload"><X size={18}/></button></div>
+<div className={`mt-5 rounded-xl border p-3 ${dark?'border-white/10 bg-white/[0.03]':'border-[#eadfe1] bg-[#fdfafb]'}`}><p className={`text-sm font-semibold ${heading}`}>{app?.name || 'Application'}</p><p className={`mt-1 text-xs ${muted}`}>Release {uploadRelease.version} · {uploadRelease.release_channel==='internal'?'Internal testing':uploadRelease.release_channel==='beta'?'Public beta':'Stable'}</p></div>
 <div className="mt-5 space-y-3"><div><h3 className={`font-semibold ${heading}`}>Package file</h3><p className={`mt-1 text-xs ${muted}`}>Supported: EXE, MSI, MSIX, DEB, RPM, AppImage, APK and AAB.</p></div><label className={`flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-5 text-center ${dark?'border-white/20 hover:bg-white/5':'border-[#cdbbc0] hover:bg-[#fdfafb]'}`}><Upload size={25} className="text-[#7A263A]"/><span className={`text-sm font-semibold ${heading}`}>{uploadFile?'Choose a different file':'Browse files'}</span><span className={`text-xs ${muted}`}>Select a package for this release</span><input type="file" className="hidden" accept=".exe,.msi,.msix,.deb,.rpm,.AppImage,.appimage,.apk,.aab" onChange={e=>{setUploadFile(e.target.files?.[0]||null);e.target.value='';}}/></label>{uploadFile&&<div className={`flex items-center gap-3 rounded-xl border p-3 ${dark?'border-white/10':'border-[#eadfe1]'}`}><Package size={20} className="text-[#7A263A]"/><div className="min-w-0 flex-1"><p className={`truncate text-sm font-semibold ${heading}`}>{uploadFile.name}</p><p className={`text-xs ${muted}`}>{(uploadFile.size/1048576).toFixed(2)} MB · {(uploadFile.name.split('.').pop()||'').toUpperCase()}</p></div><button type="button" onClick={()=>setUploadFile(null)} className="rounded-lg p-2 hover:bg-black/5" aria-label="Remove selected file"><X size={16}/></button></div>}</div>
-<div className="mt-4 space-y-2">{error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 flex gap-2"><AlertCircle size={16} className="shrink-0 mt-0.5"/><span>{error}</span></div>}{notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{notice}</div>}</div><div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-current/10 pt-4"><button type="button" onClick={closeBuildUpload} disabled={buildBusy||uploadSavingIdentity} className="rounded-xl border px-4 py-2.5 text-sm font-semibold">Cancel</button><button type="button" disabled={!uploadFile||buildBusy||uploadSavingIdentity} onClick={async()=>{try{await uploadBuild(uploadFile,uploadRelease);setUploadRelease(null);setUploadFile(null);setUploadAppIcon(null);setUploadAppIconPreview('');}catch(e){setError(e.message||'Build upload failed.');}}} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{buildBusy?<><RefreshCw size={15} className="animate-spin"/>Uploading…</>:<><Upload size={15}/>Upload build</>}</button></div></div></div>; })()}
+<div className="mt-4 space-y-2">{error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 flex gap-2"><AlertCircle size={16} className="shrink-0 mt-0.5"/><span>{error}</span></div>}{notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{notice}</div>}</div><div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-current/10 pt-4"><button type="button" onClick={closeBuildUpload} disabled={buildBusy} className="rounded-xl border px-4 py-2.5 text-sm font-semibold">Cancel</button><button type="button" disabled={!uploadFile||buildBusy} onClick={async()=>{try{await uploadBuild(uploadFile,uploadRelease);setUploadRelease(null);setUploadFile(null);}catch(e){setError(e.message||'Build upload failed.');}}} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{buildBusy?<><RefreshCw size={15} className="animate-spin"/>Uploading…</>:<><Upload size={15}/>Upload build</>}</button></div></div></div>; })()}
 
       {organizations.length > 0 && canManageActiveOrganization && (
         <section style={{display: !isAdmin && developerSection === 'organisations' ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
