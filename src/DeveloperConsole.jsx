@@ -99,6 +99,7 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
   const [validatingBuildId, setValidatingBuildId] = useState('');
   const [processingBuildId, setProcessingBuildId] = useState('');
   const [uploadRelease, setUploadRelease] = useState(null);
+  const [buildUploadReleaseId, setBuildUploadReleaseId] = useState('');
   const [uploadFile, setUploadFile] = useState(null);
   const [uploadAppName, setUploadAppName] = useState('');
   const [uploadAppIcon, setUploadAppIcon] = useState(null);
@@ -805,8 +806,8 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
       {developer && developer.account_status === 'active' && ['releases','builds'].includes(developerSection) && (
         <section style={{display: !isAdmin && ['releases','builds'].includes(developerSection) ? 'block' : 'none'}} className={`rounded-2xl border p-5 space-y-4 ${panel}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className={`text-lg font-bold ${heading}`}>{developerSection === 'releases' ? 'Release management' : 'Build uploads'}</h2><p className={`text-xs mt-1 ${muted}`}>Create a versioned release first, then attach its platform packages.</p></div>
-            <button onClick={()=>setReleaseFormOpen(v=>!v)} disabled={!applications.length} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> New release</button>
+            <div><h2 className={`text-lg font-bold ${heading}`}>{developerSection === 'releases' ? 'Release management' : 'Build uploads'}</h2><p className={`text-xs mt-1 ${muted}`}>{developerSection === 'releases' ? 'Create and manage versioned releases for your applications.' : 'Upload and manage platform packages attached to a draft release.'}</p></div>
+            {developerSection === 'releases' && <button onClick={()=>setReleaseFormOpen(v=>!v)} disabled={!applications.length} className="inline-flex items-center gap-2 rounded-xl bg-[#7A263A] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Plus size={15}/> New release</button>}
           </div>
           {!applications.length && <p className={`rounded-xl border border-dashed p-5 text-sm ${muted}`}>Create an application before creating releases.</p>}
           {applications.length > 0 && <div className="space-y-2"><label className={`block text-xs font-semibold ${muted}`}>Application</label><div className="relative"><button type="button" aria-expanded={applicationPickerOpen} onClick={()=>{setApplicationPickerOpen(v=>!v);setApplicationPickerSearch('');}} className={`w-full flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all hover:border-[#7A263A] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#7A263A]/20 ${dark?'bg-[#111827] border-white/10':'bg-white border-[#e5dadd]'}`}><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F4E9EB] text-[#7A263A]"><Package size={19}/></span><span className="min-w-0 flex-1"><span className={`block text-sm font-semibold ${heading}`}>{(applications.find(a=>a.id===(releaseAppId||applications[0].id))||applications[0]).name}</span><span className={`mt-0.5 block text-xs ${muted}`}>Choose the application for this {developerSection==='builds'?'upload':'release'}</span></span><ChevronDown size={18} className={`${muted} transition-transform ${applicationPickerOpen?'rotate-180':''}`}/></button>{applicationPickerOpen&&<div className={`absolute z-30 mt-2 w-full overflow-hidden rounded-2xl border shadow-xl ${dark?'bg-[#171d2a] border-white/10':'bg-white border-[#e5dadd]'}`}><div className="p-3 border-b border-black/5 dark:border-white/10"><div className="flex items-center gap-2 rounded-xl border px-3"><Search size={15}/><input autoFocus value={applicationPickerSearch} onChange={e=>setApplicationPickerSearch(e.target.value)} placeholder="Find an application…" className={`w-full bg-transparent py-2.5 text-sm outline-none ${heading}`}/></div></div><div className="max-h-60 overflow-y-auto p-2">{applications.filter(a=>a.name.toLowerCase().includes(applicationPickerSearch.toLowerCase())).map(app=><button type="button" key={app.id} onClick={()=>{setReleaseAppId(app.id);setApplicationPickerOpen(false);}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-[#F4E9EB] dark:hover:bg-white/5 ${app.id===(releaseAppId||applications[0].id)?'bg-[#F4E9EB]/70 dark:bg-white/5':''}`}><Package size={17}/><span className={`flex-1 text-sm font-semibold ${heading}`}>{app.name}</span>{app.id===(releaseAppId||applications[0].id)&&<Check size={17} className="text-[#7A263A]"/>}</button>)}</div></div>}</div></div>}
@@ -829,16 +830,30 @@ export default function DeveloperConsole({ session, profile, onOpenAuth, dark = 
                 <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className={`font-semibold ${heading}`}>Version {release.version}</h3><p className={`text-xs mt-1 ${muted}`}>{new Date(release.created_at).toLocaleString()}</p></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#F4E9EB] px-2.5 py-1 text-[11px] font-semibold text-[#7A263A]">{release.release_channel==='internal'?'Internal testing':release.release_channel==='beta'?'Public beta':'Stable'}</span><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusTone(release.status)}`}>{niceStatus(release.status)}</span></div></div>
                 {release.release_notes && <p className={`text-sm whitespace-pre-wrap ${muted}`}>{release.release_notes}</p>}
                 <div className="space-y-2">{releaseBuilds.map(build=><div key={build.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04] p-3 text-xs"><Package size={15}/><span className={`font-semibold ${heading}`}>{build.original_filename}</span><span className={muted}>{build.platform.toUpperCase()} · {build.package_format.toUpperCase()} · {(build.size_bytes/1048576).toFixed(1)} MB</span><span className={`ml-auto ${muted}`}>{niceStatus(build.processing_status)}</span></div>)}</div>
-                {release.status==='draft' && <div className="flex flex-wrap gap-2 items-center"><button type="button" onClick={()=>openBuildUpload(release)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold hover:border-[#7A263A]"><Upload size={14}/>Upload build</button><span className={`text-xs ${muted}`}>Packages remain private until approved.</span></div>}
                 <p className={`text-[11px] ${muted}`}>SHA-256 checksums are recorded. New uploads remain private and await package validation; upload does not publish the application.</p>
               </div>;
             })}
             {releases.filter(r=>r.app_id===(releaseAppId || applications[0]?.id)).length===0 && applications.length>0 && <p className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>No releases yet. Create a version to begin.</p>}
           </div>
           </> : <div className="space-y-3">
+            {(() => {
+              const draftReleases = releases.filter(r => r.app_id === (releaseAppId || applications[0]?.id) && r.status === 'draft');
+              const selectedReleaseId = draftReleases.some(r => r.id === buildUploadReleaseId) ? buildUploadReleaseId : (draftReleases[0]?.id || '');
+              const selectedRelease = draftReleases.find(r => r.id === selectedReleaseId);
+              return <div className={`rounded-2xl border p-4 space-y-3 ${dark?'border-white/10 bg-white/[0.025]':'border-[#eadfe1] bg-[#fdfafb]'}`}>
+                <div><h3 className={`font-semibold ${heading}`}>Upload a build</h3><p className={`mt-1 text-xs ${muted}`}>Choose a draft release, then attach its platform package.</p></div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <select className={`${field} sm:flex-1`} value={selectedReleaseId} onChange={e=>setBuildUploadReleaseId(e.target.value)} disabled={!draftReleases.length}>
+                    {draftReleases.length ? draftReleases.map(r=><option key={r.id} value={r.id}>Version {r.version} · {r.release_channel==='internal'?'Internal':r.release_channel==='beta'?'Beta':'Stable'}</option>) : <option value="">No draft releases available</option>}
+                  </select>
+                  <button type="button" onClick={()=>selectedRelease && openBuildUpload(selectedRelease)} disabled={!selectedRelease || buildBusy} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#7A263A] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Upload size={15}/>Upload build</button>
+                </div>
+                {!draftReleases.length && <p className={`text-xs ${muted}`}>Create a draft release in Release management before uploading a package.</p>}
+              </div>;
+            })()}
             <div><h3 className={`font-semibold ${heading}`}>Uploaded packages</h3><p className={`mt-1 text-xs ${muted}`}>Build files attached to your application releases, with their processing state and integrity details.</p></div>
             {builds.filter(b => b.app_id === (releaseAppId || applications[0]?.id)).length === 0
-              ? <p className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>No build packages uploaded for this application yet. Open Releases to attach a package to a draft release.</p>
+              ? <p className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>No build packages uploaded for this application yet.</p>
               : builds.filter(b => b.app_id === (releaseAppId || applications[0]?.id)).map(build => {
                 const release = releases.find(r => r.id === build.release_id);
                 return <div key={build.id} className={`rounded-xl border p-4 space-y-2 ${dark?'border-white/10':'border-[#eadfe1]'}`}>
